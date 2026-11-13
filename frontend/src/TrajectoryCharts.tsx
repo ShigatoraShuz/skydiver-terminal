@@ -18,9 +18,9 @@ export interface TrajectorySeries {
 }
 
 const styles = [
-  { color: '#2358e5', dash: undefined, legend: 'solid' },
-  { color: '#087e89', dash: '5 4', legend: 'dashed' },
-  { color: '#a1461b', dash: '2 4', legend: 'dotted' },
+  { color: '#91dfff', dash: undefined, legend: 'solid' },
+  { color: '#ffcc8c', dash: '5 4', legend: 'dashed' },
+  { color: '#f2cf8b', dash: '2 4', legend: 'dotted' },
 ]
 
 function chartPoints(series: TrajectorySeries[], metrics: readonly TrajectoryMetric[]) {
@@ -61,7 +61,10 @@ export function TrajectoryCharts({ series, metric }: { series: TrajectorySeries[
   const plots = useMemo(() => metric ? trajectoryMetrics.filter(plot => plot.key === metric) : trajectoryMetrics, [metric])
   const data = useMemo(() => chartPoints(series, plots.map(plot => plot.key)), [plots, series])
   const firstDeployment = series[0].result.summary.deploymentTimeS
-  const deployTime = !metric || series.every(item => item.result.summary.deploymentTimeS === firstDeployment) ? firstDeployment : null
+  const sharedDeployment = series.every(item => item.result.summary.deploymentTimeS === firstDeployment)
+  const markers = sharedDeployment ? [{ time: firstDeployment, color: '#67819e' }] : metric ? [] : series.map(item => ({
+    time: item.result.summary.deploymentTimeS, color: styles[item.styleIndex].color,
+  }))
   return <>
     <div className="plot-legend">
       {series.map(item => {
@@ -69,22 +72,22 @@ export function TrajectoryCharts({ series, metric }: { series: TrajectorySeries[
         return <span key={item.styleIndex}><i style={{ borderTop: '3px ' + style.legend + ' ' + style.color }} />{item.label}</span>
       })}
     </div>
-    <div className={'plot-panel glass-card' + (metric ? ' experiment-plot' : '')}>
+    <div className={'plot-panel glass-card' + (metric ? ' experiment-plot' : ' comparison-plots')}>
       {plots.map(plot => <section key={plot.key} className="plot-row" aria-label={plot.label + ' vs. time'}>
         <div><h2>{plot.label}</h2><span className="number">{plot.unit}</span></div>
         <div className="plot-area">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <LineChart data={data[plot.key]} margin={{ top: 10, right: 17, bottom: 0, left: 0 }} accessibilityLayer>
-              <CartesianGrid vertical={false} stroke="#dce9f7" />
-              <XAxis dataKey="time" type="number" domain={[0, 'dataMax']} tickFormatter={value => format(Number(value), 0)} tick={{ fill: '#49678b', fontSize: 11 }} tickLine={false} />
-              <YAxis width={58} tickFormatter={value => format(Number(value), 0)} tick={{ fill: '#49678b', fontSize: 11 }} tickLine={false} axisLine={false} />
-              {deployTime !== null && <ReferenceLine x={deployTime} stroke="#91acca" strokeDasharray="4 4" />}
-              {plot.key === 'accelerationMps2' && <ReferenceLine y={0} stroke="#91acca" />}
-              <Tooltip labelFormatter={value => format(Number(value)) + ' s'} formatter={value => format(Number(value)) + ' ' + plot.unit} />
+              <CartesianGrid vertical={false} stroke="#293c54" />
+              <XAxis dataKey="time" type="number" domain={[0, 'dataMax']} tickFormatter={value => format(Number(value), 0)} tick={{ fill: '#acbdd3', fontSize: 11 }} tickLine={false} />
+              <YAxis width={58} tickFormatter={value => format(Number(value), 0)} tick={{ fill: '#acbdd3', fontSize: 11 }} tickLine={false} axisLine={false} />
+              {markers.map(({ time, color }) => time !== null && <ReferenceLine key={time} x={time} stroke={color} strokeOpacity={.58} strokeDasharray="3 5" />)}
+              {plot.key === 'accelerationMps2' && <ReferenceLine y={0} stroke="#67819e" />}
+              <Tooltip contentStyle={{ background: '#121d2b', borderColor: '#374962', color: '#eaf1fc' }} labelStyle={{ color: '#eaf1fc' }} labelFormatter={value => format(Number(value)) + ' s'} formatter={value => format(Number(value)) + ' ' + plot.unit} />
               {series.map((item, index) => <Line
                 key={item.styleIndex} type="linear" dataKey={'series' + index} name={item.label}
                 stroke={styles[item.styleIndex].color} strokeDasharray={styles[item.styleIndex].dash}
-                strokeWidth={2} dot={false} isAnimationActive={false}
+                strokeWidth={2.25} dot={false} activeDot={{ r: 4 }} isAnimationActive={false}
               />)}
             </LineChart>
           </ResponsiveContainer>

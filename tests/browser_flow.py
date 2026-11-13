@@ -21,12 +21,12 @@ def setup(page: Page) -> None:
 
 
 def choose(page: Page, title: str) -> None:
-    page.get_by_role("complementary").filter(has_text="Select an example").get_by_role("button", name=title).click()
+    page.get_by_label("Flight scenario").select_option(label=title)
 
 
 def submit(page: Page) -> dict:
     with page.expect_response(lambda response: response.url.endswith("/api/simulations")) as result:
-        page.get_by_role("button", name="Run this scenario").click()
+        page.get_by_role("button", name="Take off").click()
     response = result.value
     assert response.ok, response.text()
     expect(page.get_by_role("heading", name="Descent simulator")).to_be_visible()
@@ -311,7 +311,7 @@ def desktop(page: Page) -> None:
     choose(page, "Classroom reference")
     mass = page.get_by_label("Total mass (kg)", exact=True)
     mass.fill("0")
-    page.get_by_role("button", name="Run this scenario").click()
+    page.get_by_role("button", name="Take off").click()
     expect(page.get_by_role("alert")).to_contain_text("Total mass must be")
     expect(mass).to_have_attribute("aria-invalid", "true")
     mass.fill("95")
@@ -332,7 +332,7 @@ def desktop(page: Page) -> None:
     page.get_by_role("link", name="Learn", exact=True).click()
     expect(page.get_by_role("heading", name="How each input affects the run")).to_be_visible()
     page.get_by_role("link", name="About", exact=True).click()
-    expect(page.get_by_role("heading", name="About Terminal")).to_be_visible()
+    expect(page.get_by_role("heading", name="About AEROVELL")).to_be_visible()
     print("Edited input, field validation, two-run charts, outcome table, Learn and About passed")
 
 

@@ -1,6 +1,6 @@
-# Terminal
+# AEROVELL
 
-Terminal is a classroom skydiver simulator. A Python Forward Euler solver returns one trajectory for the React dashboard, Canvas 2D playback, and comparison charts.
+AEROVELL is a classroom skydiver simulator. A Python Forward Euler solver returns one trajectory for the React dashboard, Canvas 2D playback, and comparison charts.
 
 ## Run locally on Windows
 

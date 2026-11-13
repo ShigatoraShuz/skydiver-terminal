@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { sceneAssets } from './assets'
 import { ExperimentLab } from './ExperimentLab'
 import chooseIcon from './icons/choose.svg'
 import { distance, format, outcome, type Run } from './model'
@@ -33,6 +34,33 @@ function RunTable({ runs }: { runs: Run[] }) {
   </div>
 }
 
+const glanceMetrics = [
+  { key: 'durationS', label: 'Descent time', unit: 's' },
+  { key: 'contactSpeedMps', label: 'Ground contact speed', unit: 'm/s' },
+  { key: 'sideDriftM', label: 'Side drift', unit: 'm' },
+] as const
+
+function RunGlance({ first, second }: { first: Run; second?: Run }) {
+  return <section className="compare-glance" aria-labelledby="glance-title">
+    <h2 id="glance-title">At a glance</h2>
+    <div className="compare-metrics">
+      {glanceMetrics.map(({ key, label, unit }) => {
+        const a = first.result.summary[key]
+        const b = second?.result.summary[key]
+        const delta = b === undefined ? undefined : Number((b - a).toFixed(2))
+        return <div className="compare-metric" key={key}>
+          <h3>{label}</h3>
+          <div className="compare-values">
+            <span><small>A</small><strong>{format(a)}</strong><small>{unit}</small></span>
+            {b !== undefined && <span><small>B</small><strong>{format(b)}</strong><small>{unit}</small></span>}
+          </div>
+          {delta !== undefined && <p className="compare-delta">B − A {delta > 0 ? '+' : ''}{format(delta)} {unit}</p>}
+        </div>
+      })}
+    </div>
+  </section>
+}
+
 export function Compare({ runs, onSetup, view, onView, visible }: {
   runs: Run[]
   onSetup: () => void
@@ -48,10 +76,10 @@ export function Compare({ runs, onSetup, view, onView, visible }: {
   const selectedSecond = secondId === undefined && runs.length > 1 ? runs.at(-1)?.id : secondId
   const second = runs.find(run => run.id === selectedSecond && run.id !== first?.id)
   const series = useMemo(() => (first ? (second ? [first, second] : [first]) : []).map((run, index) => ({
-    label: run.title, result: run.result, styleIndex: index,
+    label: (index === 0 ? 'A · ' : 'B · ') + run.title, result: run.result, styleIndex: index,
   })), [first, second])
 
-  return <>
+  return <div className="compare-page" style={{ '--compare-scene': 'url("' + sceneAssets.landing + '")' } as CSSProperties}>
     <div className="page-heading">
       <div>
         <h1>{showLab ? 'Experiment Lab' : showOutcomes ? 'Compare scenario outcomes' : 'Compare descents'}</h1>
@@ -77,8 +105,9 @@ export function Compare({ runs, onSetup, view, onView, visible }: {
           </select></label>
           {runs.length < 2 && <span>Run a second scenario to compare traces.</span>}
         </div>
+        <RunGlance first={first} second={second} />
         <TrajectoryCharts series={series} />
         <RunTable runs={second ? [first, second] : [first]} />
       </>)}
-  </>
+  </div>
 }

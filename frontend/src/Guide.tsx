@@ -1,4 +1,7 @@
-import { BookOpen, FlaskConical, Play, SlidersHorizontal } from 'lucide-react'
+import { Layers, LocateFixed, Plane, Play, SlidersHorizontal } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { sceneAssets } from './assets'
+import hero from '../../assets/terminal-visuals/aerovell-intro.webp'
 
 const effects = [
   ['Total mass', 'More mass reduces drag-induced acceleration for the same speed and drag area.'],
@@ -17,38 +20,90 @@ const effects = [
   ['Gust start and duration', 'Set when wind begins and how long it acts before contact.'],
 ]
 
-export function Guide({ about, onSetup, onSimulate }: { about: boolean; onSetup: () => void; onSimulate: () => void }) {
-  return <>
-    <div className="page-heading">
-      <div>
-        <h1>{about ? 'About Terminal' : 'How the descent works'}</h1>
-        <p>{about ? 'A computational science simulator for exploring vertical descent.' : 'Follow the forces and inputs behind each stage of the run.'}</p>
-      </div>
-      <button className="button secondary" onClick={onSetup}><SlidersHorizontal size={16} />Open setup</button>
+
+const team = [
+  ['V', 'Von Rodgewine B. Noot'],
+  ['L', 'Lloyd Nixon A. Punzalan'],
+  ['L', 'Leonard C. Tolentino'],
+] as const
+
+function ForceExplorer() {
+  const [speed, setSpeed] = useState(20)
+  const [canopy, setCanopy] = useState(false)
+  const weight = 75 * 9.81
+  const drag = .5 * 1.225 * (canopy ? 2.5 : .5) * speed ** 2
+  const acceleration = (weight - drag) / 75
+  const direction = Math.abs(acceleration) < .05 ? 'approximately balanced' : acceleration > 0 ? 'downward' : 'upward'
+  return <section className="force-explorer" aria-labelledby="force-title">
+    <div className="force-copy">
+      <h2 id="force-title">Gravity pulls. Air pushes back.</h2>
+      <p>As downward speed increases, air resistance grows with its square. Double the speed and drag quadruples. When drag matches weight, acceleration reaches zero and the skydiver is at terminal speed.</p>
+      <label className="force-slider">Downward speed <strong>{speed} m/s</strong>
+        <input type="range" min={0} max={60} value={speed} onChange={event => setSpeed(Number(event.target.value))} />
+      </label>
+      <label className="field-toggle"><input type="checkbox" checked={canopy} onChange={event => setCanopy(event.target.checked)} /> Open parachute</label>
+      <p className="force-result">Net acceleration <strong>{Math.abs(acceleration).toFixed(2)} m/s²</strong> · {direction}</p>
+      <small>Example conditions · 75 kg total mass · still air</small>
     </div>
-    {about ? (
-      <div className="glass-card reading-panel">
-        <section><h2><BookOpen size={20} />What the model represents</h2><p>Terminal applies gravity and quadratic drag to the skydiver and equipment as one body. Each run starts at release and ends at ground contact. The wind preset adds a time-limited crosswind and vertical air motion.</p></section>
-        <section><h2><FlaskConical size={20} />What the animation represents</h2><p>The aircraft, body poses, canopy inflation, and scenery illustrate the calculated trajectory. Forward glide is estimated from a fixed glide ratio, and canopy drift follows the configured crosswind.</p></section>
-        <section><h2>Educational use</h2><p>The hard-contact illustration appears when contact speed reaches 80% of the body-only still-air terminal speed. This threshold is a classroom display rule. Use the calculated trajectory, speed, and acceleration for comparisons.</p></section>
-        <button className="button primary" onClick={onSimulate}><Play size={17} />Open simulator</button>
-      </div>
-    ) : <>
-      <div className="glass-card reading-panel">
-        <section><h2>Free fall</h2><p>Gravity accelerates the skydiver downward. Drag opposes the motion relative to the air and grows with the square of that relative speed. Terminal velocity is the steady speed at which weight and drag balance.</p></section>
-        <section><h2>Parachute and gust events</h2><p>At deployment, the model switches to a larger effective drag area. Gusts change air-relative velocity at their start and end. Altitude and velocity stay continuous at these events, while acceleration can jump.</p></section>
-        <section><h2>Forward Euler</h2><p>Each step uses the current velocity to advance altitude and the current acceleration to advance velocity. A step is shortened when it reaches deployment, a gust boundary, or ground contact.</p></section>
-        <p className="equation" aria-label="Acceleration equals gravity minus air density times drag area over twice mass, times relative velocity times its absolute value">a = g − (ρB / 2m) · vᵣₑₗ|vᵣₑₗ|</p>
-      </div>
-      <section className="glass-card run-table-card">
-        <h2>How each input affects the run</h2>
-        <div className="table-scroll">
-          <table className="data-table effects-table"><thead><tr><th>Input</th><th>What to watch</th></tr></thead>
-            <tbody>{effects.map(([name, effect]) => <tr key={name}><th scope="row">{name}</th><td>{effect}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </section>
-    </>}
-  </>
+    <div className="force-visual" style={{ '--crew': 'url("' + sceneAssets.crew + '")' } as CSSProperties}>
+      <div className="force-vector drag"><span>Drag <strong>{Math.round(drag).toLocaleString()} N</strong></span><div className="force-bar"><i style={{ width: Math.min(100, drag / (weight * 2) * 100) + '%' }} /></div></div>
+      <div className="force-art" aria-hidden="true"><div className={canopy ? 'canopy-art' : 'fall-art'} /></div>
+      <div className="force-vector weight"><span>Weight <strong>{Math.round(weight)} N</strong></span><div className="force-bar"><i style={{ width: '50%' }} /></div></div>
+      {drag > weight * 2 && <small className="force-scale-note">Bar scale capped at twice body weight.</small>}
+    </div>
+  </section>
 }
 
+export function Guide({ about, onSetup, onSimulate }: { about: boolean; onSetup: () => void; onSimulate: () => void }) {
+  return <article className={'guide-page' + (about ? ' guide-about' : '')}>
+    <header className="guide-hero" style={{ '--guide-image': 'url("' + (about ? sceneAssets.airfield : hero) + '")' } as CSSProperties}>
+      <div>
+        <p className="guide-kicker">{about ? 'The project' : 'Learn the physics'}</p>
+        <h1>{about ? 'About AEROVELL' : 'How the descent works'}</h1>
+        <p>{about ? 'A computational science project from De La Salle University–Dasmariñas.' : 'Explore what changes from aircraft exit to ground contact.'}</p>
+      </div>
+      <button className="button secondary" onClick={about ? onSimulate : onSetup}>{about ? <Play size={16} /> : <SlidersHorizontal size={16} />}{about ? 'Open simulator' : 'Open setup'}</button>
+    </header>
+    {about ? <>
+      <section className="guide-section" aria-labelledby="name-title">
+        <h2 id="name-title">Behind the name</h2>
+        <div className="name-parts">
+          <div><strong>AERO</strong><p>Aviation and the motion of the skydiver through air.</p></div>
+          <div><strong>V</strong><p>Wine, also known as Von.</p></div>
+          <div><strong>LL</strong><p>Lloyd and Leonard.</p></div>
+        </div>
+      </section>
+      <section className="guide-section" aria-labelledby="team-title">
+        <h2 id="team-title">Meet the team</h2>
+        <div className="guide-cards">{team.map(([initial, name]) => <article key={name}><span className="team-initial" aria-hidden="true">{initial}</span><h3>{name}</h3></article>)}</div>
+      </section>
+      <section className="guide-section guide-note">
+        <h2>Built for the classroom</h2>
+        <p>The simulator applies gravity and quadratic drag from release to ground contact. The aircraft, body poses, and canopy animation illustrate that trajectory. Glide and wind drift are estimates.</p>
+        <p>The hard-contact illustration uses a classroom threshold of 80% of body-only still-air terminal speed. The simulator is intended for learning and scenario comparisons.</p>
+      </section>
+    </> : <>
+      <ForceExplorer />
+      <section className="guide-section" aria-labelledby="stages-title">
+        <h2 id="stages-title">Follow the descent</h2>
+        <div className="guide-cards">
+          <article><Plane size={22} /><h3>Release</h3><p>Gravity starts pulling the skydiver down. As speed builds, drag reduces the downward acceleration.</p></article>
+          <article><Layers size={22} /><h3>Deployment</h3><p>The canopy increases the effective drag area. Velocity stays continuous while acceleration changes sharply.</p></article>
+          <article><LocateFixed size={22} /><h3>Ground contact</h3><p>The model stops at zero altitude and reports the speed immediately before contact.</p></article>
+        </div>
+      </section>
+      <section className="guide-section guide-note">
+        <h2>How the solver advances time</h2>
+        <p>Forward Euler uses the current velocity to update altitude and the current acceleration to update velocity. Steps split at deployment, gust changes, and ground contact.</p>
+        <p className="equation" aria-label="Acceleration equals gravity minus air density times drag area over twice mass, times relative velocity times its absolute value">a = g − (ρB / 2m) · vᵣₑₗ|vᵣₑₗ|</p>
+        <p>Here B is effective drag area and vᵣₑₗ is downward speed relative to the air.</p>
+      </section>
+      <section className="guide-section" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">How each input affects the run</h2>
+        <div className="table-scroll"><table className="data-table effects-table"><thead><tr><th>Input</th><th>What to watch</th></tr></thead>
+          <tbody>{effects.map(([name, effect]) => <tr key={name}><th scope="row">{name}</th><td>{effect}</td></tr>)}</tbody>
+        </table></div>
+      </section>
+    </>}
+  </article>
+}

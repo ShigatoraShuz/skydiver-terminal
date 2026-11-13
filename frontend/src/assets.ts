@@ -1,10 +1,11 @@
+import aircraft from '../../assets/terminal-visuals/aerovell-aircraft.webp'
+import crew from '../../assets/terminal-visuals/aerovell-crew.webp'
+import landing from '../../assets/terminal-visuals/alpine-landing.webp'
+import airfield from '../../assets/terminal-visuals/blue-hour-airfield.webp'
 import valley from '../../assets/terminal-visuals/alpine-drop-zone.png'
 import clouds from '../../assets/terminal-visuals/parallax-cloud-bank.png'
-import skydiver from '../../assets/terminal-visuals/skydiver-sprites.png'
-import poses from '../../assets/terminal-visuals/skydiver-motion-poses.png'
-import hardContact from '../../assets/terminal-visuals/hard-landing-pose.png'
 
-export const sceneAssets = { valley, clouds, skydiver, poses, hardContact }
+export const sceneAssets = { airfield, valley, clouds, aircraft, crew, landing }
 
 export type SceneImages = Record<keyof typeof sceneAssets, HTMLImageElement>
 

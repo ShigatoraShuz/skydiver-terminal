@@ -1,5 +1,5 @@
-import { ArrowRight, Play } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { ChevronDown, PlaneTakeoff } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { presets, type InputIssue, type Scenario } from './model'
 import { scenarioFieldKeys, scenarioFields as fields, type ScenarioField as Field } from './scenarioFields'
 
@@ -42,6 +42,12 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   const [edited, setEdited] = useState(false)
   const [localIssue, setLocalIssue] = useState<InputIssue | null>(null)
   const problem = localIssue ?? issue
+  const advanced = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (problem?.field && advanced.current?.querySelector('[aria-invalid="true"]')) {
+      advanced.current.open = true
+    }
+  }, [problem])
 
   function clear() {
     setLocalIssue(null)
@@ -104,57 +110,57 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   }
 
   return (
-    <>
-      <div className="page-heading"><div><h1>Scenario setup</h1><p>Choose a scenario or edit the inputs before you run it.</p></div></div>
-      <div className="setup-grid">
-        <form className="form-card" onSubmit={submit} noValidate>
-          <fieldset>
-            <legend>Release conditions</legend>
-            {inputs(['massKg', 'initialAltitudeM', 'initialVelocityMps', 'timeStepS'], 2)}
-          </fieldset>
-          <fieldset>
-            <legend>Atmosphere and body drag</legend>
-            {inputs(['airDensityKgM3', 'bodyDragAreaM2', 'gravityMps2'], 3)}
-          </fieldset>
-          <fieldset>
-            <legend>Parachute</legend>
-            <label className="field-toggle">
-              <input type="checkbox" checked={canopyEnabled} onChange={event => { setCanopyEnabled(event.target.checked); setEdited(true); clear() }} />
-              Enable parachute
-            </label>
-            {canopyEnabled && inputs(['deployAltitudeM', 'dragAreaM2', 'glideRatio'], 3)}
-          </fieldset>
-          <fieldset>
-            <legend>Weather</legend>
-            <label className="field-toggle">
-              <input type="checkbox" checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setEdited(true); clear() }} />
-              Enable wind gust
-            </label>
-            {gustEnabled && <>
-              {inputs(['crosswindMps', 'verticalWindMps', 'startS', 'durationS'], 4)}
-              <p className="field-hint">Positive wind blows right or down. Negative wind blows left or up.</p>
-            </>}
-          </fieldset>
+    <div className="setup-console">
+      <div className="setup-console-header">
+        <h2>Scenario setup</h2>
+        <label className="setup-preset">Flight scenario
+          <select value={selected.id} onChange={event => {
+            const preset = presets.find(item => item.id === event.target.value)
+            if (preset) select(preset)
+          }}>
+            {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.title}</option>)}
+          </select>
+        </label>
+        <p>{selected.description}</p>
+      </div>
+      <form className="setup-controls" onSubmit={submit} noValidate>
+        <div className="setup-fields">
+          {inputs(['initialAltitudeM', 'massKg'], 2)}
+          <details ref={advanced} className="setup-advanced">
+            <summary>Advanced settings <ChevronDown size={16} /></summary>
+            <fieldset>
+              <legend>Release and atmosphere</legend>
+              {inputs(['initialVelocityMps', 'timeStepS', 'airDensityKgM3', 'bodyDragAreaM2', 'gravityMps2'], 2)}
+            </fieldset>
+            <fieldset>
+              <legend>Parachute</legend>
+              <label className="field-toggle">
+                <input type="checkbox" checked={canopyEnabled} onChange={event => { setCanopyEnabled(event.target.checked); setEdited(true); clear() }} />
+                Enable parachute
+              </label>
+              {canopyEnabled && inputs(['deployAltitudeM', 'dragAreaM2', 'glideRatio'], 2)}
+            </fieldset>
+            <fieldset>
+              <legend>Weather</legend>
+              <label className="field-toggle">
+                <input type="checkbox" checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setEdited(true); clear() }} />
+                Enable wind gust
+              </label>
+              {gustEnabled && <>
+                {inputs(['crosswindMps', 'verticalWindMps', 'startS', 'durationS'], 2)}
+                <p className="field-hint">Positive wind blows right or down. Negative wind blows left or up.</p>
+              </>}
+            </fieldset>
+            <button type="button" className="setup-learn" onClick={onLearn}>See how each input affects the run</button>
+          </details>
+        </div>
+        <div className="setup-launch">
           {problem && <p className="form-error" id="setup-error" role="alert">{problem.message}</p>}
           <button className="button primary" type="submit" disabled={busy}>
-            <Play size={16} />{busy ? 'Calculating descent…' : 'Run this scenario'}
+            <PlaneTakeoff size={18} />{busy ? 'Calculating descent…' : 'Take off'}
           </button>
-        </form>
-        <aside className="scenario-card" aria-labelledby="scenarios-heading">
-          <h2 id="scenarios-heading">Scenarios</h2>
-          <p>Select an example to fill the inputs.</p>
-          <div className="scenario-list">
-            {presets.map(preset => (
-              <button key={preset.id} className="scenario-option" aria-pressed={selected.id === preset.id} onClick={() => select(preset)}>
-                <span><strong>{preset.title}</strong><small>{preset.description}</small></span>
-                {selected.id === preset.id ? <Play size={16} /> : <ArrowRight size={16} />}
-              </button>
-            ))}
-          </div>
-          <button className="button secondary compact w-full" onClick={onLearn}>See how each input affects the run</button>
-        </aside>
-      </div>
-    </>
+        </div>
+      </form>
+    </div>
   )
 }
-
