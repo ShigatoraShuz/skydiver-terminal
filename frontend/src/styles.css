@@ -512,7 +512,7 @@ h1, h2, p, dl, dd { margin: 0; }
 
 /* AEROVELL flight interface */
 .topbar { background: #070d16; padding-block: 7px; }
-.brand-logo { width: 76px; height: 50px; padding: 4px; object-fit: contain; background: #fff; border-radius: 3px; }
+.brand-logo { width: 82px; height: 50px; object-fit: contain; }
 .scene-models { background: transparent; pointer-events: none; }
 .flight-page { --signal: #56d6ff; --fine-line: #9bceef48; }
 .flight-page .flight-heading h1 { font-size: clamp(46px, 7.1vw, 118px); line-height: .87; font-weight: 780; letter-spacing: -.082em; }
@@ -568,7 +568,7 @@ h1, h2, p, dl, dd { margin: 0; }
   background: linear-gradient(90deg, #030912ec, #061321a8 42%, #06132112 72%), linear-gradient(0deg, #030811cf, transparent 37%);
 }
 .welcome-brand { position: absolute; top: 30px; left: clamp(23px, 7vw, 115px); }
-.welcome-brand img { width: 72px; border: 4px solid white; border-radius: 2px; }
+.welcome-brand img { width: 82px; }
 .welcome-copy { max-width: 85vw; animation: welcome-copy .85s cubic-bezier(.2,.8,.2,1) both; }
 .welcome-copy h1 { font-size: clamp(51px, 11.2vw, 184px); font-weight: 780; letter-spacing: -.095em; line-height: .92; margin: 14px 0 23px; }
 .welcome-copy h1 span, .welcome-kicker { color: #63dcff; }
