@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "base": {
+    "skydiver": { "massKg": 75, "bodyDragAreaM2": 0.5 },
+    "environment": { "gravityMps2": 9.81, "airDensityKgM3": 1.225 },
+    "initialAltitudeM": 3000,
+    "initialVelocityMps": 0,
+    "timeStepS": 0.05,
+    "canopy": { "deployAltitudeM": 1200, "dragAreaM2": 2.5, "glideRatio": 0.35 },
+    "windGust": null
+  },
+  "presets": [
+    { "id": "reference", "title": "Classroom reference", "description": "Baseline canopy and glide", "overrides": {} },
+    { "id": "high-drag", "title": "Higher canopy drag", "description": "Slower descent, sharper opening", "overrides": { "canopy": { "deployAltitudeM": 1200, "dragAreaM2": 10, "glideRatio": 0.35 } } },
+    { "id": "wider-glide", "title": "Wider glide", "description": "Same drag, farther forward glide", "overrides": { "canopy": { "deployAltitudeM": 1200, "dragAreaM2": 10, "glideRatio": 1.25 } } },
+    { "id": "late-deployment", "title": "Late deployment", "description": "Little distance to slow down", "overrides": { "canopy": { "deployAltitudeM": 10, "dragAreaM2": 2.5, "glideRatio": 0.35 } } },
+    { "id": "no-deployment", "title": "No deployment", "description": "Free fall continues to contact", "overrides": { "canopy": null } },
+    { "id": "wind-gust", "title": "Wind gust", "description": "Sudden crosswind and downdraft", "overrides": { "windGust": { "startS": 55, "durationS": 15, "crosswindMps": 18, "verticalWindMps": 3 } } }
+  ]
+}

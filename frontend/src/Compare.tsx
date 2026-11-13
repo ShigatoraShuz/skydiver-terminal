@@ -1,0 +1,84 @@
+import { ChevronRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ExperimentLab } from './ExperimentLab'
+import chooseIcon from './icons/choose.svg'
+import { distance, format, outcome, type Run } from './model'
+import { TrajectoryCharts } from './TrajectoryCharts'
+
+const views = [
+  { id: 'compare', label: 'Charts' },
+  { id: 'outcomes', label: 'Scenario outcomes' },
+  { id: 'experiments', label: 'Experiment Lab' },
+] as const
+
+export type CompareView = typeof views[number]['id']
+
+function RunTable({ runs }: { runs: Run[] }) {
+  return <div className="glass-card run-table-card">
+    <h2>Run summary</h2>
+    <div className="table-scroll">
+      <table className="data-table">
+        <thead><tr><th>Scenario</th><th>Time (s)</th><th>Contact (m/s)</th><th>Opening (m/s²)</th><th>Glide (m)</th><th>Side drift (m)</th><th>Outcome</th></tr></thead>
+        <tbody>{runs.map(run => {
+          const s = run.result.summary
+          return <tr key={run.id} className={s.illustrativeHardContact ? 'hard-row' : ''}>
+            <th scope="row">{run.title}</th><td>{format(s.durationS)}</td><td>{format(s.contactSpeedMps)}</td>
+            <td>{s.openingAccelerationMps2 === null ? '—' : format(s.openingAccelerationMps2)}</td>
+            <td>{distance(s.forwardGlideM)}</td><td>{distance(s.sideDriftM)}</td><td>{outcome(run.result)}</td>
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+    <p>Contact speed and opening acceleration are vertical. The hard-contact pose illustrates a classroom outcome.</p>
+  </div>
+}
+
+export function Compare({ runs, onSetup, view, onView, visible }: {
+  runs: Run[]
+  onSetup: () => void
+  view: CompareView
+  onView: (view: CompareView) => void
+  visible: boolean
+}) {
+  const [firstId, setFirstId] = useState(runs[0]?.id)
+  const [secondId, setSecondId] = useState<number | null>()
+  const showOutcomes = view === 'outcomes'
+  const showLab = view === 'experiments'
+  const first = runs.find(run => run.id === firstId) ?? runs[0]
+  const selectedSecond = secondId === undefined && runs.length > 1 ? runs.at(-1)?.id : secondId
+  const second = runs.find(run => run.id === selectedSecond && run.id !== first?.id)
+  const series = useMemo(() => (first ? (second ? [first, second] : [first]) : []).map((run, index) => ({
+    label: run.title, result: run.result, styleIndex: index,
+  })), [first, second])
+
+  return <>
+    <div className="page-heading">
+      <div>
+        <h1>{showLab ? 'Experiment Lab' : showOutcomes ? 'Compare scenario outcomes' : 'Compare descents'}</h1>
+        <p>{showLab ? 'Vary one input and see how it changes the modeled descent.' : 'See how each run changes altitude, speed, acceleration, and the landing position.'}</p>
+      </div>
+      {!showLab && <button className="button secondary" onClick={onSetup}><img src={chooseIcon} alt="" />Choose a scenario</button>}
+    </div>
+    <nav className="compare-nav" aria-label="Compare views">
+      {views.map(item => <button key={item.id} type="button" aria-current={view === item.id ? 'page' : undefined} onClick={() => onView(item.id)}>{item.label}</button>)}
+    </nav>
+    <div hidden={!showLab}><ExperimentLab runs={runs} visible={visible && showLab} /></div>
+    {visible && !showLab && (!first ? <section className="glass-card empty-state"><h2>Start with a scenario</h2><p>Run a descent to see its trajectory and contact speed.</p><button className="button primary" onClick={onSetup}>Open setup<ChevronRight size={16} /></button></section> :
+      showOutcomes ? <RunTable runs={runs} /> : <>
+        <div className="compare-controls">
+          <label>Run A<select value={first.id} onChange={event => {
+            const id = Number(event.target.value)
+            setFirstId(id)
+            if (id === second?.id) setSecondId(null)
+          }}>{runs.map(run => <option key={run.id} value={run.id}>#{run.id} {run.title}</option>)}</select></label>
+          <label>Run B<select value={second?.id ?? ''} onChange={event => setSecondId(event.target.value ? Number(event.target.value) : null)}>
+            <option value="">Select a run</option>
+            {runs.filter(run => run.id !== first.id).map(run => <option key={run.id} value={run.id}>#{run.id} {run.title}</option>)}
+          </select></label>
+          {runs.length < 2 && <span>Run a second scenario to compare traces.</span>}
+        </div>
+        <TrajectoryCharts series={series} />
+        <RunTable runs={second ? [first, second] : [first]} />
+      </>)}
+  </>
+}
