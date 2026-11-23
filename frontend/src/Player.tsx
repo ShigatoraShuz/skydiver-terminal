@@ -364,7 +364,11 @@ export function Player({ run, visible, preparing, setupPanel, onEdit, onCompare 
             </div>
           </section>
         </div>
-        <p className="model-footer">Forward Euler <span>·</span> Δt {scenario.timeStepS} s <span>·</span> Illustrative flight path</p>
+        <p className="model-footer">Forward Euler <span>·</span> Δt {scenario.timeStepS} s <span>·</span> Illustrative flight path
+          {run.telemetrySource && <><br />Modeled from {run.telemetrySource}. Animation shows the solver trajectory, not GPS playback.</>}
+          {scenario.environment.densityModel === 'us-standard-1976' && <><br />U.S. Standard Atmosphere 1976 · density varies with altitude · terminal-speed summaries use ground-level density</>}
+          {result.weatherSource && <><br /><a href={result.weatherSource.sourceUrl} target="_blank" rel="noreferrer">{result.weatherSource.dataset} · {result.weatherSource.station.name} · {result.weatherSource.observedAt}</a><br />{result.weatherSource.approximation}</>}
+        </p>
       </div>
     </>
   )

@@ -20,6 +20,14 @@ class Skydiver:
 class Environment:
     gravity_mps2: float = 9.81
     air_density_kg_m3: float = 1.225
+    density_model: str = 'constant'
+    ground_elevation_m: float = 0.0
+
+    def density_at(self, altitude_above_ground_m: float) -> float:
+        if self.density_model == 'us-standard-1976':
+            from .atmosphere import standard_density
+            return standard_density(self.ground_elevation_m + altitude_above_ground_m)
+        return self.air_density_kg_m3
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +60,13 @@ class Scenario:
     wind_gust: WindGust | None = None
 
     def validate(self) -> None:
+        if self.environment.density_model not in ('constant', 'us-standard-1976'):
+            raise SimulationError('environment.densityModel', 'Choose constant density or U.S. Standard Atmosphere 1976.')
+        if not isfinite(self.environment.ground_elevation_m):
+            raise SimulationError('environment.groundElevationM', 'Ground elevation must be finite.')
+        if self.environment.density_model == 'us-standard-1976' and not (
+                0 <= self.environment.ground_elevation_m < self.environment.ground_elevation_m + self.initial_altitude_m <= 86000):
+            raise SimulationError('environment.groundElevationM', 'Standard atmosphere requires the whole descent between 0 and 86000 m MSL.')
         positive = (
             ("skydiver.massKg", self.skydiver.mass_kg, "Total mass"),
             ("skydiver.bodyDragAreaM2", self.skydiver.body_drag_area_m2, "Body drag area"),

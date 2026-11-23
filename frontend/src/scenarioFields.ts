@@ -32,7 +32,8 @@ function nested<G extends Group, K extends keyof NonNullable<Scenario[G]>>(
     withValue: (scenario, value) => {
       const section = scenario[group]
       if (!section) throw new Error(label + ' is unavailable for this scenario.')
-      return { ...scenario, [group]: { ...section, [key]: value } }
+      return { ...scenario, [group]: { ...section, [key]: value },
+        ...((scenario.weatherReference && (group === 'windGust' || group === 'environment')) ? { weatherReference: null } : {}) }
     },
   }
 }

@@ -5,11 +5,13 @@ import { ExperimentLab } from './ExperimentLab'
 import chooseIcon from './icons/choose.svg'
 import { distance, format, outcome, type Run } from './model'
 import { TrajectoryCharts } from './TrajectoryCharts'
+import { TelemetryValidation } from './TelemetryValidation'
 
 const views = [
   { id: 'compare', label: 'Charts' },
   { id: 'outcomes', label: 'Scenario outcomes' },
   { id: 'experiments', label: 'Experiment Lab' },
+  { id: 'validation', label: 'Measured jumps' },
 ] as const
 
 export type CompareView = typeof views[number]['id']
@@ -61,7 +63,8 @@ function RunGlance({ first, second }: { first: Run; second?: Run }) {
   </section>
 }
 
-export function Compare({ runs, onSetup, view, onView, visible }: {
+export function Compare({ runs, onSetup, view, onView, visible, onSimulate }: {
+  onSimulate: (run: Omit<Run, 'id'>) => void
   runs: Run[]
   onSetup: () => void
   view: CompareView
@@ -72,6 +75,7 @@ export function Compare({ runs, onSetup, view, onView, visible }: {
   const [secondId, setSecondId] = useState<number | null>()
   const showOutcomes = view === 'outcomes'
   const showLab = view === 'experiments'
+  const showValidation = view === 'validation'
   const first = runs.find(run => run.id === firstId) ?? runs[0]
   const selectedSecond = secondId === undefined && runs.length > 1 ? runs.at(-1)?.id : secondId
   const second = runs.find(run => run.id === selectedSecond && run.id !== first?.id)
@@ -82,8 +86,8 @@ export function Compare({ runs, onSetup, view, onView, visible }: {
   return <div className="compare-page" style={{ '--compare-scene': 'url("' + sceneAssets.landing + '")' } as CSSProperties}>
     <div className="page-heading">
       <div>
-        <h1>{showLab ? 'Experiment Lab' : showOutcomes ? 'Compare scenario outcomes' : 'Compare descents'}</h1>
-        <p>{showLab ? 'Vary one input and see how it changes the modeled descent.' : 'See how each run changes altitude, speed, acceleration, and the landing position.'}</p>
+        <h1>{showValidation ? 'Measured jumps' : showLab ? 'Experiment Lab' : showOutcomes ? 'Compare scenario outcomes' : 'Compare descents'}</h1>
+        <p>{showValidation ? 'Choose measured jump data and optionally add an atmospheric model to the comparison.' : showLab ? 'Vary one input and see how it changes the modeled descent.' : 'See how each run changes altitude, speed, acceleration, and the landing position.'}</p>
       </div>
       {!showLab && <button className="button secondary" onClick={onSetup}><img src={chooseIcon} alt="" />Choose a scenario</button>}
     </div>
@@ -91,7 +95,8 @@ export function Compare({ runs, onSetup, view, onView, visible }: {
       {views.map(item => <button key={item.id} type="button" aria-current={view === item.id ? 'page' : undefined} onClick={() => onView(item.id)}>{item.label}</button>)}
     </nav>
     <div hidden={!showLab}><ExperimentLab runs={runs} visible={visible && showLab} /></div>
-    {visible && !showLab && (!first ? <section className="glass-card empty-state"><h2>Start with a scenario</h2><p>Run a descent to see its trajectory and contact speed.</p><button className="button primary" onClick={onSetup}>Open setup<ChevronRight size={16} /></button></section> :
+    <div hidden={!showValidation}><TelemetryValidation onSimulate={onSimulate} /></div>
+    {visible && !showLab && !showValidation && (!first ? <section className="glass-card empty-state"><h2>Start with a scenario</h2><p>Run a descent to see its trajectory and contact speed.</p><button className="button primary" onClick={onSetup}>Open setup<ChevronRight size={16} /></button></section> :
       showOutcomes ? <RunTable runs={runs} /> : <>
         <div className="compare-controls">
           <label>Run A<select value={first.id} onChange={event => {

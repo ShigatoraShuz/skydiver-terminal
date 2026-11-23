@@ -2,6 +2,7 @@ import { ChevronDown, PlaneTakeoff } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { presets, type InputIssue, type Scenario } from './model'
 import { scenarioFieldKeys, scenarioFields as fields, type ScenarioField as Field } from './scenarioFields'
+import { WeatherPicker } from './WeatherPicker'
 
 type Values = Record<Field, string>
 
@@ -40,6 +41,10 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   const [canopyEnabled, setCanopyEnabled] = useState(true)
   const [gustEnabled, setGustEnabled] = useState(false)
   const [edited, setEdited] = useState(false)
+  const [weatherReference, setWeatherReference] = useState<Scenario['weatherReference']>(null)
+  const [weatherLabel, setWeatherLabel] = useState('')
+  const [atmosphereChoice, setAtmosphereChoice] = useState('manual')
+  const [groundElevation, setGroundElevation] = useState('0')
   const [localIssue, setLocalIssue] = useState<InputIssue | null>(null)
   const problem = localIssue ?? issue
   const advanced = useRef<HTMLDetailsElement>(null)
@@ -55,6 +60,9 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   }
 
   function select(preset: typeof selected) {
+    setWeatherReference(null)
+    setWeatherLabel('')
+    setAtmosphereChoice('manual')
     setSelected(preset)
     setValues(toValues(preset.scenario))
     setCanopyEnabled(Boolean(preset.scenario.canopy))
@@ -64,6 +72,10 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   }
 
   function update(field: Field, value: string) {
+    if (field === 'airDensityKgM3' || fields[field].path.startsWith('windGust.')) {
+      setWeatherReference(null)
+      setWeatherLabel('')
+    }
     setValues(current => ({ ...current, [field]: value }))
     setEdited(true)
     clear()
@@ -73,6 +85,10 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     event.preventDefault()
     if (busy) return
     clear()
+    if (atmosphereChoice === 'standard' && (!groundElevation.trim() || !Number.isFinite(Number(groundElevation)))) {
+      setLocalIssue({ field: 'environment.groundElevationM', message: 'Enter a finite drop-zone elevation above sea level.', code: 'invalid_input' })
+      return
+    }
     const enabled = scenarioFieldKeys.filter(key => {
       const { path } = fields[key]
       return (!path.startsWith('canopy.') || canopyEnabled) && (!path.startsWith('windGust.') || gustEnabled)
@@ -86,12 +102,14 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     const n = (field: Field) => Number(values[field])
     onRun({
       skydiver: { massKg: n('massKg'), bodyDragAreaM2: n('bodyDragAreaM2') },
-      environment: { gravityMps2: n('gravityMps2'), airDensityKgM3: n('airDensityKgM3') },
+      environment: { gravityMps2: n('gravityMps2'), airDensityKgM3: n('airDensityKgM3'),
+        ...(atmosphereChoice === 'standard' ? { densityModel: 'us-standard-1976' as const, groundElevationM: Number(groundElevation) } : {}) },
       initialAltitudeM: n('initialAltitudeM'),
       initialVelocityMps: n('initialVelocityMps'),
       timeStepS: n('timeStepS'),
       canopy: canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio') } : null,
       windGust: gustEnabled ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') } : null,
+      ...(weatherReference ? { weatherReference } : {}),
     }, selected.title + (edited ? ' · edited' : ''))
   }
 
@@ -130,7 +148,22 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
             <summary>Advanced settings <ChevronDown size={16} /></summary>
             <fieldset>
               <legend>Release and atmosphere</legend>
-              {inputs(['initialVelocityMps', 'timeStepS', 'airDensityKgM3', 'bodyDragAreaM2', 'gravityMps2'], 2)}
+              <label className="input-label">Atmosphere model
+                <select aria-label="Atmosphere model" value={atmosphereChoice} onChange={e => {
+                  setAtmosphereChoice(e.target.value); setWeatherReference(null); setWeatherLabel(''); setEdited(true); clear()
+                }}>
+                  <option value="manual">Manual constant density</option>
+                  <option value="standard">U.S. Standard Atmosphere 1976 · density varies with altitude</option>
+                  <option value="igra">NOAA IGRA 2.2 · observed weather snapshot</option>
+                </select>
+              </label>
+              {atmosphereChoice === 'standard' && <>
+                <label className="input-label">Drop-zone elevation above sea level (m)
+                  <input type="number" step="any" value={groundElevation} required onChange={e => { setGroundElevation(e.target.value); setEdited(true); clear() }} />
+                </label>
+                <p className="field-hint">Reference atmosphere from 1976. Density changes throughout descent with height above sea level. This is a model, not measured weather; wind remains a separate option.</p>
+              </>}
+              {inputs(atmosphereChoice === 'standard' ? ['initialVelocityMps', 'timeStepS', 'bodyDragAreaM2', 'gravityMps2'] : ['initialVelocityMps', 'timeStepS', 'airDensityKgM3', 'bodyDragAreaM2', 'gravityMps2'], 2)}
             </fieldset>
             <fieldset>
               <legend>Parachute</legend>
@@ -142,8 +175,9 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
             </fieldset>
             <fieldset>
               <legend>Weather</legend>
+              {weatherReference && <p className="field-hint" role="status">Applied NOAA IGRA 2.2: {weatherLabel}. Editing density or wind switches to manual weather.</p>}
               <label className="field-toggle">
-                <input type="checkbox" checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setEdited(true); clear() }} />
+                <input type="checkbox" checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setWeatherReference(null); setWeatherLabel(''); setEdited(true); clear() }} />
                 Enable wind gust
               </label>
               {gustEnabled && <>
@@ -151,6 +185,15 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
                 <p className="field-hint">Positive wind blows right or down. Negative wind blows left or up.</p>
               </>}
             </fieldset>
+            {atmosphereChoice === 'igra' && <WeatherPicker onApply={(density, wind, reference, label) => {
+              setValues(current => ({ ...current, airDensityKgM3: String(density), crosswindMps: String(wind),
+                verticalWindMps: '0', startS: '0', durationS: '3600' }))
+              setGustEnabled(true)
+              setWeatherReference(reference)
+              setWeatherLabel(label)
+              setEdited(true)
+              clear()
+            }} />}
             <button type="button" className="setup-learn" onClick={onLearn}>See how each input affects the run</button>
           </details>
         </div>

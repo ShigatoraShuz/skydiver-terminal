@@ -14,8 +14,9 @@ class Simulation:
         skydiver, environment = scenario.skydiver, scenario.environment
         canopy, gust = scenario.canopy, scenario.wind_gust
         mass, gravity = skydiver.mass_kg, environment.gravity_mps2
-        body_k = (0.5 * environment.air_density_kg_m3 * skydiver.body_drag_area_m2) / mass
-        canopy_k = (0.5 * environment.air_density_kg_m3 * canopy.drag_area_m2) / mass if canopy else body_k
+        reference_density = environment.density_at(0)
+        body_k = (0.5 * reference_density * skydiver.body_drag_area_m2) / mass
+        canopy_k = (0.5 * reference_density * canopy.drag_area_m2) / mass if canopy else body_k
         if not all(isfinite(k) and k > 0 and isfinite(gravity / k) for k in (body_k, canopy_k)):
             raise SimulationError("environment.airDensityKgM3", "Use smaller physical inputs. The drag coefficient is outside numerical range.")
 
@@ -30,11 +31,18 @@ class Simulation:
 
         def force() -> tuple[float, float]:
             relative_speed = v - vertical_wind
-            drag_per_mass = k * relative_speed * abs(relative_speed)
+            drag_per_mass = local_k() * relative_speed * abs(relative_speed)
             acceleration, drag = gravity - drag_per_mass, mass * drag_per_mass
             if not isfinite(acceleration) or not isfinite(drag):
                 raise SimulationError("timeStepS", "The model exceeded numerical range. Reduce the time step or input magnitudes.", "unstable_step")
             return acceleration, drag
+
+        def local_k() -> float:
+            try:
+                density = environment.density_at(h)
+            except ValueError as error:
+                raise SimulationError('initialAltitudeM', str(error)) from error
+            return k * (density / reference_density)
 
         def event(kind: EventKind, before: tuple[float, float], after: tuple[float, float] | None) -> Event:
             return Event(kind, t, h, v, before[0], after[0] if after else None, before[1], after[1] if after else None)
@@ -72,7 +80,7 @@ class Simulation:
 
             acceleration, _ = force()
             # Forward Euler is locally unstable when the drag slope times the step reaches two.
-            if 2 * (k * abs(v - vertical_wind) * delta) >= 2:
+            if 2 * (local_k() * abs(v - vertical_wind) * delta) >= 2:
                 raise SimulationError("timeStepS", "Drag changes too quickly for this Euler step. Try a smaller time step.", "unstable_step")
             new_h = boundary if reaches_altitude else h - v * delta
             if phase is Phase.CANOPY and canopy:

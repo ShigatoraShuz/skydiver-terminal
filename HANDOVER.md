@@ -1,0 +1,109 @@
+# Real-world dataset integration handover
+
+Prepared November 23, 2026 (Asia/Taipei). Branch: `real-world_dataset`, based on `aerovell-redesign` at `5ab146827aedaff56b6d35ab299bdeac8861efcf`.
+
+## Delivered behavior
+
+- Root `npm run dev` starts the Python API on port 8000 and Vite on port 5174. Ctrl+C stops both; an unexpected child-process exit stops its sibling. Occupied ports and missing dependencies produce actionable errors. No PowerShell or extra launcher dependency is used.
+- Setup offers manual constant density, U.S. Standard Atmosphere 1976 variable density, and NOAA IGRA 2.2 observed weather snapshots.
+- Compare → Measured jumps offers prominent recording cards, optional recent-only filtering, local FlySight CSV import, measured/model altitude and downward-velocity charts, RMSE, and comparison CSV export.
+- Atmospheric adjustment to a measured jump is optional and **off by default**. It changes the solver inputs, never the measured GPS samples.
+- Run in Simulate calculates the configured model and opens the animated solver trajectory. The recording's first selected GPS sample supplies the initial altitude/velocity; the animation is **not a replay of the recorded GPS path**. Dataset provenance appears in the player and the run is available in the session comparison views.
+- There is no mandatory five-year data-age restriction. Recent and historical choices are labeled; future-dated measurements are excluded.
+
+## First-time setup and launch
+
+Use Command Prompt from the repository root. Python 3.13.5 and Node 24.15.0 were used locally; the frontend engine range is in `frontend/package.json`.
+
+```bat
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+npm.cmd --prefix frontend ci
+.venv\Scripts\python.exe backend\download_telemetry_samples.py
+npm run dev
+```
+
+Open http://127.0.0.1:5174/ or the measured-jump view at http://127.0.0.1:5174/#validation. API docs: http://127.0.0.1:8000/docs. Install dependencies and demo files once; subsequent launches only need `npm run dev`.
+
+The downloader uses the dataset owners' public HTTPS sources below. Check source reputation before future downloads and antivirus-scan downloaded files before use. Source authenticity does not establish that a file is malware-free. The existing local downloads preceded the request for pre-download checks; no retrospective pre-download scan is claimed.
+
+Optional Command Prompt port overrides:
+
+```bat
+set AEROVELL_API_PORT=8001
+set AEROVELL_WEB_PORT=5175
+npm run dev
+```
+
+The launcher updates Vite's API proxy to match. Stop any separately running API/frontend sessions first.
+
+## Sources and distribution
+
+| Source | Role | Included in Git? |
+| --- | --- | --- |
+| [NOAA IGRA station ZIP](https://www.ncei.noaa.gov/pub/data/igra/data/data-y2d/USM00072201-data-beg2026.txt.zip) | Three November 2026 Key West soundings, usable levels 0–5000 m above station | Derived snapshot JSON, with source URL, station metadata, download time and archive SHA-256 |
+| [Groundrush public demo](https://groundrush.io/sample-jump.csv), [provider](https://groundrush.io/) | FlySight 2 track dated July 15, 2026 | No; downloaded locally |
+| [FlySight manufacturer's example](https://flysight.ca/docs/sample.csv), [description](https://flysight.ca/examples/) | Prodigy 2 wingsuit example dated September 11, 2010 | No; downloaded locally |
+| [Official NOAA U.S. Standard Atmosphere 1976 reference](https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/us-standard-atmosphere-1976/us-standard-atmosphere_st76-1562_noaa.pdf) | Lower-atmosphere layer equations and constants | Implementation only; no downloaded atmosphere library |
+| [FlySight field specification](https://www.flysight.ca/wiki/index.php/File_format) | GNSS parser units and conventions | Parser implementation only |
+
+Raw telemetry and its local manifest are in gitignored `local-data/telemetry/`. No separate redistribution licence was established for these public demo logs, so they are intentionally excluded from the commit. A fresh clone must run the demo downloader or import its own CSV. Missing demo files leave the import workflow available. Python environments, node_modules, builds, screenshots, and machine-specific security/download reports are also excluded.
+
+NOAA format references: [soundings](https://www.ncei.noaa.gov/pub/data/igra/data/igra2-data-format.txt), [station metadata](https://www.ncei.noaa.gov/pub/data/igra/igra2-list-format.txt). Citation: Durre et al., Integrated Global Radiosonde Archive, Version 2, NOAA NCEI, [DOI:10.7289/V5X63K0Q](https://doi.org/10.7289/V5X63K0Q), specifying station, dates, and access date. Version 2.2 began in February 2023; the archive itself is older.
+
+To refresh the bundled weather:
+
+```bat
+set PYTHONPATH=backend
+.venv\Scripts\python.exe -m terminal.weather --station USM00072201
+```
+
+Refresh downloads the official station metadata/index/ZIP and replaces the snapshot only after successful parsing. Existing references to replaced soundings may need to be reselected.
+
+## Model and data limits
+
+- Standard atmosphere calculates density at each step from geometric altitude plus drop-zone MSL elevation, converting to geopotential height. Supported range is 0–86 km MSL. Gravity and drag area stay fixed. Terminal-speed summaries use density at ground elevation. This does not supply Mach-dependent drag for a Stratos-style transonic validation.
+- IGRA mode derives **dry-air** density from pressure and temperature, holds one selected level constant, and applies its projected horizontal crosswind for the first 3600 seconds. Meteorological FROM direction is converted to rightward crosswind relative to the chosen heading. Vertical wind is zero, not inferred from balloon ascent. The solver accumulates crosswind drift only under canopy.
+- The bundled Key West weather does not coincide in place/time with the demo jumps. Combining them is explicitly labeled as sensitivity analysis, not validation against matched weather.
+- FlySight `hMSL` is meters above mean sea level; `velD` is downward velocity in m/s. These are GNSS track fields, not barometric telemetry. V2 SENSOR.CSV alone is unsupported. Parser checks include finite values, timestamps, increasing time, available fix/satellite fields, and receiver-reported vertical/speed accuracy thresholds. Missing accuracy fields are not treated as independent verification.
+- GPS does not establish mass, drag area, ground elevation, posture or deployment timing. Users must verify the suggested window and configure these inputs. RMSE includes the initialized first sample and only samples overlapping the modeled descent; excluded samples after modeled ground contact are reported.
+- Both public demos involve wingsuit-style dynamics. Their lift, maneuvers, unknown equipment and gradual canopy opening cannot be fully represented by this simplified model. They demonstrate the workflow; they are not certified calibration data.
+- Runs and comparison state are browser-session state, not persisted database records. CSV import goes to the local API; remote deployment would need its own upload/privacy design.
+
+## Verification
+
+Passed locally:
+
+- `python -m pytest`: 20 backend tests, covering original solver behavior, standard-atmosphere reference densities/layer continuity, variable-density behavior, IGRA unit/missing-value/QC handling, provenance checks, historical data, and FlySight parser quality/time alignment.
+- `npm.cmd --prefix frontend run build`: TypeScript and Vite production build.
+- `tests/weather_flow.py`: desktop/mobile observed weather, manual overrides, API failures/retry and unavailable-snapshot fallback.
+- `tests/data_options_flow.py`: desktop/mobile recent/historical choices, optional atmospheric combinations, CSV download, standard-atmosphere Setup, and Run in Simulate with rendered canvas/provenance.
+- Launcher startup and frontend-to-backend proxy; Ctrl+C teardown and rebinding both ports.
+- `git diff --check`.
+
+Browser checks need running servers and Chromium:
+
+```bat
+.venv\Scripts\python.exe -m playwright install chromium
+set TERMINAL_BASE_URL=http://127.0.0.1:5174
+.venv\Scripts\python.exe tests\weather_flow.py
+.venv\Scripts\python.exe tests\data_options_flow.py
+```
+
+Known existing failure: `tests/browser_flow.py` assumes a single `canvas[data-ready=true]` on the initial page; the redesigned introduction also matches, so its first strict selector assertion fails. That legacy suite has not been repaired or claimed to pass.
+
+Microsoft Defender custom scans reported no threats in the local checkout (including dependencies and installed demo logs) and the installed Chromium, headless Chromium, FFmpeg and winldd directories. Scans occurred after download and do not constitute a malware-free guarantee. npm reported no known dependency vulnerabilities at installation; this is distinct from antivirus scanning.
+
+## Main implementation files
+
+- `scripts/dev.mjs`, root `package.json`: combined launcher.
+- `backend/terminal/atmosphere.py`, `models.py`, `simulation.py`: density models and solver integration.
+- `backend/terminal/weather.py`, `data/igra.json`: NOAA parser, refresh and offline snapshot.
+- `backend/terminal/telemetry.py`, `backend/download_telemetry_samples.py`: FlySight import and local demos.
+- `backend/terminal/api.py`: atmosphere inputs, weather provenance, sample catalog and import endpoints.
+- `frontend/src/TelemetryValidation.tsx`, `WeatherPicker.tsx`, `Setup.tsx`: dataset/model choices and comparison controls.
+- `frontend/src/App.tsx`, `Compare.tsx`, `Player.tsx`: handoff into Simulate and source disclosure.
+
+## Suggested follow-up
+
+Obtain conventional freefall logs with documented mass, drag/posture, ground elevation and deployment events; add coincident atmospheric profiles when available. Keep calibration and held-out validation jumps separate. Further work could add measured-path playback, altitude-varying observed weather, canopy inflation/lift models, and update the legacy browser suite. These are not part of this branch's implemented claims.

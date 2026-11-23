@@ -748,6 +748,15 @@ body:has(.welcome) { overflow: hidden; }
 .in-flight .timeline-cues button::before { content: none; }
 .in-flight .timeline-cues button[aria-pressed="true"] { background: #56d6ff1c; }
 .in-flight .model-footer { margin-inline: var(--flight-gutter); padding-inline: 0; background: none; }
+.weather-picker { display: grid; gap: 12px; }
+.validation-chart { height: 280px; width: 100%; min-width: 0; }
+.telemetry-validation { display: grid; gap: 22px; min-width: 0; }
+.telemetry-validation :is(select,input) { max-width: 100%; min-width: 0; }
+.telemetry-validation p { overflow-wrap: anywhere; line-height: 1.6; }
+.telemetry-validation .field-toggle { margin-block: 18px; }
+.telemetry-results { padding: 22px; min-width: 0; }
+.weather-picker select { width: 100%; min-width: 0; }
+.weather-picker .field-hint, .model-footer { overflow-wrap: anywhere; }
 @media (min-width: 960px) {
   .flight-deck.in-flight { grid-template-rows: minmax(355px,1fr) auto auto; }
   .in-flight .flight-console { grid-row: 2; }
@@ -841,3 +850,27 @@ body:has(.welcome) { overflow: hidden; }
 .canopy-art { width:113px; height:131px; background-size:719px 150px; background-position:-289px -1px; }
 .force-scale-note { display:block; margin-top:8px; }
 @media(max-width:700px) { .guide-hero { align-items:start; justify-content:end; flex-direction:column; } .force-explorer,.guide-cards,.name-parts { grid-template-columns:1fr; } }
+.telemetry-validation .form-card { padding: clamp(20px, 3vw, 36px); font-size: 16px; }
+.telemetry-validation h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; margin: 8px 0 16px; }
+.telemetry-validation legend { font-size: 20px; margin-top: 20px; }
+.telemetry-validation .dataset-eyebrow { color: #75dfff; font: 700 12px var(--font-mono); letter-spacing: .14em; margin: 0; }
+.telemetry-validation .dataset-help { color: #c6d6e9; font-size: 15px; }
+.dataset-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0 24px; }
+.telemetry-validation .dataset-card { display: flex; flex-direction: column; gap: 12px; padding: 24px; text-align: left; color: #dce9f6; background: #13283c; border: 2px solid #44617b; border-radius: 12px; cursor: pointer; min-width: 0; font-size: 15px; }
+.telemetry-validation .dataset-card strong { font-size: 21px; color: #f5faff; line-height: 1.35; }
+.telemetry-validation .dataset-card:is(:hover, [aria-pressed="true"]) { border-color: #65dfff; background: #16364b; box-shadow: 0 0 0 2px #65dfff20; }
+.telemetry-validation :is(button, select, input):focus-visible { outline: 3px solid #ffcf80; outline-offset: 4px; }
+.dataset-badge { color: #9ce8ff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.dataset-card-action { color: #87e5ff; font-weight: 750; margin-top: auto; padding-top: 8px; }
+.telemetry-validation .input-label { font-size: 15px; gap: 8px; margin-block: 14px; }
+.telemetry-validation select { width: 100%; min-height: 48px; padding: 12px; background: #0b1725; color: #edf6ff; border: 1px solid #668098; border-radius: 6px; font-size: 16px; }
+.dataset-upload { padding: 20px; background: #0d1d2d; border: 1px dashed #6c8ca7; border-radius: 8px; }
+.dataset-upload span { color: #aec5da; font-size: 13px; }
+.dataset-upload input::file-selector-button { padding: 10px 16px; margin-right: 14px; border: 0; border-radius: 5px; background: #b4eaff; color: #102233; font-weight: 700; cursor: pointer; }
+.dataset-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
+.dataset-actions .button { min-height: 50px; padding: 14px 24px; font-size: 16px; }
+@media (max-width: 640px) {
+  .dataset-cards { grid-template-columns: minmax(0, 1fr); }
+  .telemetry-validation .dataset-card { padding: 20px; }
+  .dataset-actions .button { width: 100%; }
+}

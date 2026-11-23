@@ -2,12 +2,13 @@ import presetDocument from './data/scenarios.v1.json'
 
 export interface Scenario {
   skydiver: { massKg: number; bodyDragAreaM2: number }
-  environment: { gravityMps2: number; airDensityKgM3: number }
+  environment: { gravityMps2: number; airDensityKgM3: number; densityModel?: 'constant' | 'us-standard-1976'; groundElevationM?: number }
   initialAltitudeM: number
   initialVelocityMps: number
   timeStepS: number
   canopy: { deployAltitudeM: number; dragAreaM2: number; glideRatio: number } | null
   windGust: { startS: number; durationS: number; crosswindMps: number; verticalWindMps: number } | null
+  weatherReference?: { observationId: string; levelIndex: number; headingDegrees: number } | null
 }
 
 export interface Sample {
@@ -37,6 +38,7 @@ export interface SimulationEvent {
 }
 
 export interface SimulationResult {
+  weatherSource?: { dataset: string; observedAt: string; sourceUrl: string; station: { name: string }; approximation: string } | null
   samples: Sample[]
   events: SimulationEvent[]
   summary: {
@@ -53,6 +55,7 @@ export interface SimulationResult {
 }
 
 export interface Run {
+  telemetrySource?: string
   id: number
   title: string
   scenario: Scenario

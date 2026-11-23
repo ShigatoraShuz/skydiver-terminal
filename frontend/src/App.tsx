@@ -28,7 +28,7 @@ type Page = typeof nav[number]['id']
 type Route = Page | CompareView
 
 function isCompareRoute(route: string): route is CompareView {
-  return route === 'compare' || route === 'outcomes' || route === 'experiments'
+  return route === 'compare' || route === 'outcomes' || route === 'experiments' || route === 'validation'
 }
 
 function readRoute(): Route {
@@ -221,7 +221,15 @@ export function App() {
           </div>
           {(page === 'compare' || hasCompared) && <div hidden={page !== 'compare'}>
             <Suspense fallback={<p className="glass-card empty-state" role="status">Loading comparison…</p>}>
-              <Compare runs={runs} view={compareView} onView={navigate} visible={page === 'compare'} onSetup={() => navigate('setup')} />
+              <Compare runs={runs} view={compareView} onView={navigate} visible={page === 'compare'} onSetup={() => navigate('setup')}
+                onSimulate={recording => {
+                  pending.current?.abort()
+                  setBusy(false)
+                  setError(null)
+                  const id = nextId.current++
+                  setRuns(previous => [...previous, { ...recording, id }])
+                  navigate('simulate')
+                }} />
             </Suspense>
           </div>}
           {(page === 'learn' || page === 'about') && <Guide about={page === 'about'} onSetup={() => navigate('setup')} onSimulate={() => navigate('simulate')} />}

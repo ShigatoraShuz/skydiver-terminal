@@ -1,11 +1,15 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, FiniteFloat
+from pydantic import BaseModel, ConfigDict, FiniteFloat, Field
+from math import isclose
+from typing import Literal
 from pydantic.alias_generators import to_camel
 
 from .models import Canopy, Environment, EventKind, Phase, Scenario, SimulationError, SimulationResult, Skydiver, WindGust
 from .simulation import Simulation
+from .weather import crosswind, load_snapshot
+from .telemetry import SAMPLES, parse_flysight, sample_catalog
 
 
 class WireModel(BaseModel):
@@ -22,6 +26,8 @@ class SkydiverInput(WireModel):
 class EnvironmentInput(WireModel):
     gravity_mps2: FiniteFloat = 9.81
     air_density_kg_m3: FiniteFloat = 1.225
+    density_model: Literal['constant', 'us-standard-1976'] = 'constant'
+    ground_elevation_m: FiniteFloat = 0.0
 
 
 class CanopyInput(WireModel):
@@ -37,6 +43,16 @@ class WindGustInput(WireModel):
     vertical_wind_mps: FiniteFloat = 0.0
 
 
+class WeatherReference(WireModel):
+    observation_id: str
+    level_index: int = Field(ge=0, strict=True)
+    heading_degrees: FiniteFloat = Field(ge=0, lt=360)
+
+
+class TelemetryInput(WireModel):
+    content: str = Field(max_length=5_000_000)
+
+
 class ScenarioInput(WireModel):
     skydiver: SkydiverInput
     environment: EnvironmentInput
@@ -45,6 +61,7 @@ class ScenarioInput(WireModel):
     time_step_s: FiniteFloat = 0.05
     canopy: CanopyInput | None = None
     wind_gust: WindGustInput | None = None
+    weather_reference: WeatherReference | None = None
 
     def to_scenario(self) -> Scenario:
         return Scenario(
@@ -98,6 +115,7 @@ class SimulationOutput(WireModel):
     samples: list[SampleOutput]
     events: list[EventOutput]
     summary: SummaryOutput
+    weather_source: dict | None = None
 
 
 class ErrorDetail(WireModel):
@@ -134,7 +152,47 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get('/api/weather/igra')
+def weather_snapshot() -> dict:
+    return load_snapshot()
+
+
+@app.get('/api/telemetry/samples')
+def telemetry_samples() -> list[dict]:
+    return sample_catalog()
+
+
+@app.get('/api/telemetry/samples/{sample_id}')
+def telemetry_sample(sample_id: str) -> dict:
+    item = next((item for item in sample_catalog() if item['id'] == sample_id), None)
+    if item is None:
+        raise SimulationError('telemetry', 'That sample is unavailable. Import your own FlySight track or download the demo logs.')
+    return dict(parse_flysight((SAMPLES / (sample_id + '.csv')).read_text(encoding='utf-8-sig')), source=item)
+
+
+@app.post('/api/telemetry/parse')
+def parse_telemetry(body: TelemetryInput) -> dict:
+    return parse_flysight(body.content)
+
+
 @app.post("/api/simulations", response_model=SimulationOutput, responses={422: {"model": ErrorOutput}})
-def calculate(scenario: ScenarioInput) -> SimulationResult:
-    return Simulation().run(scenario.to_scenario())
+def calculate(scenario: ScenarioInput) -> SimulationOutput:
+    source = None
+    if reference := scenario.weather_reference:
+        snapshot = load_snapshot()
+        sounding = next((s for s in snapshot['soundings'] if s['id'] == reference.observation_id), None)
+        if sounding is None or reference.level_index >= len(sounding['levels']):
+            raise SimulationError('weatherReference', 'This weather observation is unavailable. Choose another snapshot.')
+        level = sounding['levels'][reference.level_index]
+        wind = scenario.wind_gust
+        if (scenario.environment.density_model != 'constant'
+                or not isclose(scenario.environment.air_density_kg_m3, level['airDensityKgM3'], rel_tol=1e-9)
+                or wind is None or not isclose(wind.crosswind_mps, crosswind(level, reference.heading_degrees), abs_tol=1e-9)
+                or wind.vertical_wind_mps != 0 or wind.start_s != 0 or wind.duration_s != 3600):
+            raise SimulationError('weatherReference', 'Weather inputs changed. Reapply the observation or use manual weather.')
+        source = {key: snapshot[key] for key in ('dataset', 'station', 'sourceUrl', 'sha256', 'downloadedAt', 'densityMethod')}
+        source.update(observedAt=sounding['observedAt'], level=level, headingDegrees=reference.heading_degrees,
+                      approximation='One observed level held constant; horizontal crosswind during first 3600 seconds; no measured vertical wind.')
+    result = SimulationOutput.model_validate(Simulation().run(scenario.to_scenario()))
+    return result.model_copy(update={'weather_source': source})
 
