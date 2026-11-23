@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { calculate, createTrace, format, presets, type Run, type Scenario, type SimulationResult } from './model'
 import { WeatherPicker } from './WeatherPicker'
+import { DatasetMeasurements, observationTime, type Measurement } from './DatasetMeasurements'
 
 interface Point { timeS: number; heightMslM: number; velocityMps: number }
 interface Source { id: string; title: string; observedAt: string; sourceUrl: string; note: string; withinFiveYears: boolean }
@@ -28,6 +29,23 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
   const [canopy, setCanopy] = useState(false)
   const [deployment, setDeployment] = useState('1000')
   const [canopyDrag, setCanopyDrag] = useState('25')
+  const selectedPoint = start.trim() && Number.isFinite(Number(start))
+    ? track?.samples.find(point => point.timeS >= Number(start) && point.timeS <= Number(end)) ?? null : null
+  const atmosphereSummary = !includeAtmosphere
+    ? `Manual constant density: ${density} kg/m³. Atmospheric adjustment is off.`
+    : atmosphere === 'standard'
+      ? `U.S. Standard Atmosphere 1976: density varies with modeled MSL altitude (ground elevation ${ground} m).`
+      : weather
+        ? `NOAA IGRA 2.2: ${weather.label}. Dry-air density ${weather.density.toFixed(4)} kg/m³ held constant; crosswind ${weather.wind.toFixed(2)} m/s. Station/time are not matched to this jump: sensitivity experiment only.`
+        : 'NOAA IGRA 2.2: apply an observation below before running.'
+
+  function selectMeasurement(point: Measurement) {
+    if (!track) return
+    setStart(String(point.timeS))
+    setEnd(String(Math.min(point.timeS + 60, track.samples[track.samples.length - 1].timeS)))
+    setComparison(null)
+    setError('')
+  }
   useEffect(() => {
     const controller = new AbortController()
     void fetch('/api/telemetry/samples', { signal: controller.signal }).then(r => {
@@ -75,11 +93,11 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
     setComparison(null); setError('')
     if (!track || busy) return
     const numbers = [start, end, ground, mass, drag, density, ...(canopy ? [deployment, canopyDrag] : [])]
-    if (numbers.some(n => !n.trim() || !Number.isFinite(Number(n))) || Number(end) <= Number(start)) {
+    if (numbers.some(n => !n.trim() || !Number.isFinite(Number(n))) || Number(end) < Number(start) || (!play && Number(end) === Number(start))) {
       setError('Enter finite inputs and an end time after the start time.'); return
     }
     const selected = track.samples.filter(p => p.timeS >= Number(start) && p.timeS <= Number(end))
-    if (selected.length < 3) { setError('Choose a window with at least three accepted samples.'); return }
+    if (selected.length < (play ? 1 : 3)) { setError(play ? 'Choose a window containing an accepted measurement.' : 'Choose a window with at least three accepted samples.'); return }
     if (includeAtmosphere && atmosphere === 'igra' && !weather) { setError('Apply an IGRA observation before comparing.'); return }
     const first = selected[0]
     const applied = includeAtmosphere && atmosphere === 'igra' ? weather : null
@@ -103,15 +121,16 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
         return { time, measuredAltitude: p.heightMslM - Number(ground), modeledAltitude: state.altitudeM,
           measuredVelocity: p.velocityMps, modeledVelocity: state.velocityMps }
       })
-      if (rows.length < 3) throw new Error('The modeled descent ends before three selected observations; check ground elevation and window.')
-      setComparison({ rows, selected: selected.length, result,
+      if (rows.length < 3 && !play) throw new Error('The modeled descent ends before three selected observations; check ground elevation and window.')
+      if (rows.length >= 3) setComparison({ rows, selected: selected.length, result,
         atmosphere: includeAtmosphere ? atmosphere === 'standard' ? 'U.S. Standard Atmosphere 1976' : 'NOAA IGRA 2.2: ' + applied?.label : 'Manual constant density',
         source: title,
         altitudeRmse: Math.sqrt(rows.reduce((sum, p) => sum + (p.modeledAltitude - p.measuredAltitude) ** 2, 0) / rows.length),
         velocityRmse: Math.sqrt(rows.reduce((sum, p) => sum + (p.modeledVelocity - p.measuredVelocity) ** 2, 0) / rows.length),
       })
       if (play) onSimulate({ scenario, result, title: title + ' · modeled descent',
-        telemetrySource: title + ' · ' + track.observedAt + ' · initialized from selected GPS window' })
+        telemetrySource: title + ' · selected observation ' + observationTime(track.observedAt, first.timeS)
+          + ' · elapsed ' + first.timeS + ' s · initialized from selected GPS window · ' + atmosphereSummary })
     } catch (e) { setError(e instanceof Error ? e.message : 'Comparison failed.') }
     finally { setBusy(false) }
   }
@@ -182,6 +201,9 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
           </>}
         </>}
       </fieldset>}
+      {track && <DatasetMeasurements key={title + track.observedAt} samples={track.samples} observedAt={track.observedAt}
+        ground={ground} deployment={canopy ? deployment : null} selectedTime={selectedPoint?.timeS ?? null}
+        atmosphereSummary={atmosphereSummary} busy={busy} onSelect={selectMeasurement} />}
       {error && <p className="form-error" role="alert">{error}</p>}
       <p className="dataset-help">Simulate animates the modeled descent using the selected recording’s initial altitude and velocity. The GPS recording remains the measured reference; its flight path is not replayed.</p>
       <div className="dataset-actions">

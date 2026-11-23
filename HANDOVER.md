@@ -4,6 +4,8 @@ Prepared November 23, 2026 (Asia/Taipei). Branch: `real-world_dataset`, based on
 
 ## Delivered behavior
 
+- Dataset measurements are now selectable in a paginated table (25 rows/page). Random scenario generation samples the entire loaded recording's eligible rows, keeping altitude/velocity paired and preserving configured physical/atmospheric inputs. Eligibility excludes non-descending, below-ground and incompatible deployment starting states. Selection starts a capped 60-second window and retains the exact observation timestamp through Simulate. `tests/measurement_selection_flow.py` exercises this workflow with deterministic fixture data and the real local solver; the source data is never modified.
+
 - Root `npm run dev` starts the Python API on port 8000 and Vite on port 5174. Ctrl+C stops both; an unexpected child-process exit stops its sibling. Occupied ports and missing dependencies produce actionable errors. No PowerShell or extra launcher dependency is used.
 - Setup offers manual constant density, U.S. Standard Atmosphere 1976 variable density, and NOAA IGRA 2.2 observed weather snapshots.
 - Compare → Measured jumps offers prominent recording cards, optional recent-only filtering, local FlySight CSV import, measured/model altitude and downward-velocity charts, RMSE, and comparison CSV export.
