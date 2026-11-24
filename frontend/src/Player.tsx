@@ -22,7 +22,7 @@ function Metric({ icon, label, value, unit }: { icon: ReactNode; label: string; 
   )
 }
 
-function playbackStatus(state: Sample, duration: number, deployment: SimulationEvent | undefined, hard: boolean) {
+function playbackStatus(state: Sample, duration: number, deployment: SimulationEvent | undefined, hard: boolean, inflationDuration: number) {
   if (state.timeS === 0) return { phase: 'Ready', status: 'At release', tone: 'teal' }
   if (state.timeS >= duration) return {
     phase: hard ? 'Hard ground contact' : 'Ground contact',
@@ -32,7 +32,7 @@ function playbackStatus(state: Sample, duration: number, deployment: SimulationE
   if (state.crosswindMps || state.verticalWindMps) return { phase: 'Gust active', status: 'Wind changes the descent', tone: 'teal' }
   if (state.phase === 'CANOPY' && deployment) {
     const age = state.timeS - deployment.timeS
-    const opening = age < Math.min(5, 0.65 * (duration - deployment.timeS))
+    const opening = age < inflationDuration
     return opening
       ? { phase: 'Parachute opening', status: 'Drag area increases', tone: 'teal' }
       : { phase: 'Canopy descent', status: 'Canopy drag active', tone: 'teal' }
@@ -77,7 +77,7 @@ export function Player({ run, visible, preparing, setupPanel, onEdit, onCompare 
   const gustStart = result.events.find(event => event.kind === 'GUST_START')
   const gustEnd = result.events.find(event => event.kind === 'GUST_END')
   const landed = time >= durationS
-  const display = playbackStatus(state, durationS, deployment, illustrativeHardContact)
+  const display = playbackStatus(state, durationS, deployment, illustrativeHardContact, run.scenario.canopy?.inflationDurationS ?? 0)
 
   useEffect(() => {
     let mounted = true

@@ -22,12 +22,18 @@ class Simulation:
 
         t, h, v = 0.0, scenario.initial_altitude_m, scenario.initial_velocity_mps
         forward, drift = 0.0, 0.0
-        phase, k = Phase.FREE_FALL, body_k
+        phase = Phase.FREE_FALL
         crosswind, vertical_wind = 0.0, 0.0
         weather = [(gust.start_s, EventKind.GUST_START), (gust.end_s, EventKind.GUST_END)] if gust else []
         samples: list[Sample] = []
         events: list[Event] = []
         deployment: Event | None = None
+        inflation_duration = canopy.inflation_duration_s if canopy else 0.0
+        inflation_start = inf
+        inflation_end = inf
+        full_inflation_time = None
+        peak_opening_deceleration = None
+        inflation_altitude_loss = None
 
         def force() -> tuple[float, float]:
             relative_speed = v - vertical_wind
@@ -42,6 +48,12 @@ class Simulation:
                 density = environment.density_at(h)
             except ValueError as error:
                 raise SimulationError('initialAltitudeM', str(error)) from error
+            k = body_k
+            if phase is Phase.CANOPY:
+                k = canopy_k
+                if t < inflation_end:
+                    fraction = (t - inflation_start) / inflation_duration
+                    k = body_k + (canopy_k - body_k) * fraction
             return k * (density / reference_density)
 
         def event(kind: EventKind, before: tuple[float, float], after: tuple[float, float] | None) -> Event:
@@ -66,7 +78,7 @@ class Simulation:
             boundary = canopy.deploy_altitude_m if canopy and phase is Phase.FREE_FALL else 0.0
             altitude_time = t + (h - boundary) / v if v > 0 else inf
             weather_time = weather[0][0] if weather else inf
-            t_next = min(nominal_end, altitude_time, weather_time)
+            t_next = min(nominal_end, altitude_time, weather_time, inflation_end if full_inflation_time is None else inf)
             tolerance = 8 * ulp(t_next)
             reaches_altitude = altitude_time - t_next <= tolerance
             reaches_weather = weather_time - t_next <= tolerance
@@ -90,6 +102,12 @@ class Simulation:
             if not all(isfinite(value) for value in (h, v, forward, drift)):
                 raise SimulationError("timeStepS", "The calculated state became nonfinite. Try a smaller step or smaller input magnitudes.", "unstable_step")
             before = force()
+            opening_step = deployment is not None and full_inflation_time is None
+            if opening_step:
+                peak_opening_deceleration = max(peak_opening_deceleration or 0.0, -before[0])
+                if t >= inflation_end:
+                    full_inflation_time = t
+                    inflation_altitude_loss = max(0.0, deployment.altitude_m - h)
 
             if reaches_altitude and boundary == 0:
                 events.append(event(EventKind.GROUND_CONTACT, before, None))
@@ -98,7 +116,9 @@ class Simulation:
 
             kinds = []
             if reaches_altitude:
-                phase, k = Phase.CANOPY, canopy_k
+                phase = Phase.CANOPY
+                inflation_start = t
+                inflation_end = t + inflation_duration
                 kinds.append(EventKind.DEPLOYMENT)
             if reaches_weather and gust:
                 _, kind = weather.pop(0)
@@ -107,11 +127,17 @@ class Simulation:
                 kinds.append(kind)
 
             after = force()
+            if opening_step:
+                peak_opening_deceleration = max(peak_opening_deceleration or 0.0, -after[0])
             for kind in kinds:
                 recorded = event(kind, before, after)
                 events.append(recorded)
                 if kind is EventKind.DEPLOYMENT:
                     deployment = recorded
+                    if inflation_end == t:
+                        full_inflation_time = t
+                        inflation_altitude_loss = 0.0
+                    peak_opening_deceleration = max(0.0, -after[0])
             samples.append(sample(*after))
 
         body_terminal = sqrt(gravity / body_k)
@@ -121,6 +147,9 @@ class Simulation:
             deployment.time_s if deployment else None,
             deployment.acceleration_after_mps2 if deployment else None,
             speed >= HARD_CONTACT_FRACTION * body_terminal,
+            full_inflation_time_s=full_inflation_time,
+            peak_opening_deceleration_mps2=peak_opening_deceleration,
+            inflation_altitude_loss_m=inflation_altitude_loss,
         )
         return SimulationResult(samples, events, summary)
 

@@ -850,29 +850,60 @@ body:has(.welcome) { overflow: hidden; }
 .canopy-art { width:113px; height:131px; background-size:719px 150px; background-position:-289px -1px; }
 .force-scale-note { display:block; margin-top:8px; }
 @media(max-width:700px) { .guide-hero { align-items:start; justify-content:end; flex-direction:column; } .force-explorer,.guide-cards,.name-parts { grid-template-columns:1fr; } }
-.telemetry-validation .form-card { padding: clamp(20px, 3vw, 36px); font-size: 16px; }
-.telemetry-validation h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; margin: 8px 0 16px; }
-.telemetry-validation legend { font-size: 20px; margin-top: 20px; }
-.telemetry-validation .dataset-eyebrow { color: #75dfff; font: 700 12px var(--font-mono); letter-spacing: .14em; margin: 0; }
-.telemetry-validation .dataset-help { color: #c6d6e9; font-size: 15px; }
-.dataset-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0 24px; }
-.telemetry-validation .dataset-card { display: flex; flex-direction: column; gap: 12px; padding: 24px; text-align: left; color: #dce9f6; background: #13283c; border: 2px solid #44617b; border-radius: 12px; cursor: pointer; min-width: 0; font-size: 15px; }
-.telemetry-validation .dataset-card strong { font-size: 21px; color: #f5faff; line-height: 1.35; }
-.telemetry-validation .dataset-card:is(:hover, [aria-pressed="true"]) { border-color: #65dfff; background: #16364b; box-shadow: 0 0 0 2px #65dfff20; }
-.telemetry-validation :is(button, select, input):focus-visible { outline: 3px solid #ffcf80; outline-offset: 4px; }
-.dataset-badge { color: #9ce8ff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.dataset-card-action { color: #87e5ff; font-weight: 750; margin-top: auto; padding-top: 8px; }
-.telemetry-validation .input-label { font-size: 15px; gap: 8px; margin-block: 14px; }
-.telemetry-validation select { width: 100%; min-height: 48px; padding: 12px; background: #0b1725; color: #edf6ff; border: 1px solid #668098; border-radius: 6px; font-size: 16px; }
-.dataset-upload { padding: 20px; background: #0d1d2d; border: 1px dashed #6c8ca7; border-radius: 8px; }
-.dataset-upload span { color: #aec5da; font-size: 13px; }
-.dataset-upload input::file-selector-button { padding: 10px 16px; margin-right: 14px; border: 0; border-radius: 5px; background: #b4eaff; color: #102233; font-weight: 700; cursor: pointer; }
-.dataset-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
-.dataset-actions .button { min-height: 50px; padding: 14px 24px; font-size: 16px; }
-@media (max-width: 640px) {
-  .dataset-cards { grid-template-columns: minmax(0, 1fr); }
-  .telemetry-validation .dataset-card { padding: 20px; }
-  .dataset-actions .button { width: 100%; }
+.telemetry-validation .form-card, .telemetry-results { padding: clamp(16px, 3vw, 34px); }
+.telemetry-validation h2, .telemetry-validation legend {
+  color: var(--ink); font-size: clamp(22px, 2.5vw, 30px); font-weight: 720; letter-spacing: -.035em; line-height: 1.2;
+}
+.telemetry-validation .dataset-help, .dataset-results-heading p { color: var(--body); font-size: 14px; }
+.dataset-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.dataset-source {
+  display: grid; align-content: start; gap: 15px; min-width: 0; padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--compare-line); border-radius: 10px; background: linear-gradient(145deg, #142337, #0c1624);
+}
+.dataset-source-heading { display: flex; align-items: center; gap: 12px; }
+.dataset-source-heading svg {
+  flex: none; width: 38px; height: 38px; padding: 9px; border: 1px solid #6bcdec40; border-radius: 8px;
+  background: #6bcdec12; color: #91dfff;
+}
+.dataset-source-heading h3 { font-size: 17px; font-weight: 700; }
+.dataset-source-heading p, .dataset-empty, .dataset-upload span { color: var(--body); font-size: 13px; }
+.dataset-upload, .dataset-empty { padding: 12px; border: 1px solid var(--compare-line); border-radius: 8px; background: #0a1422; }
+.dataset-upload input { width: 100%; height: auto; padding: 4px; font: inherit; }
+.dataset-upload input::file-selector-button {
+  padding: 8px 12px; margin-right: 8px; border: 0; border-radius: 5px; background: #a5e7ff; color: #102233; font-weight: 700; cursor: pointer;
+}
+.dataset-source .field-toggle { margin: 0; }
+.dataset-cards { display: grid; gap: 8px; }
+.dataset-card {
+  display: grid; gap: 3px; min-width: 0; padding: 10px 12px; text-align: left;
+  border: 1px solid var(--compare-line); border-radius: 7px; background: #0a1422; cursor: pointer;
+}
+.dataset-card strong { font-size: 14px; font-weight: 700; }
+.dataset-card span { color: var(--body); font-size: 12px; }
+.dataset-card:is(:hover, [aria-pressed="true"]) { border-color: #65dfff; background: #16364b; }
+.telemetry-validation :is(button, select, input):focus-visible { outline: 2px solid #ffcf80; outline-offset: 3px; }
+.telemetry-validation select {
+  width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #435b74; border-radius: 7px; background: #0a1422; color: var(--ink);
+}
+.dataset-loaded { margin-top: 14px; padding: 12px 14px; border-left: 2px solid #65dfff; border-radius: 4px; background: #0d1827; font-size: 14px; }
+.dataset-loaded a { color: #91dfff; text-decoration: underline; }
+.telemetry-validation .input-grid { margin-block: 14px; }
+.dataset-footer, .dataset-results-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap;
+}
+.dataset-footer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--compare-line); }
+.dataset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dataset-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 10px; }
+.dataset-metrics div { padding: 12px; border: 1px solid var(--compare-line); border-radius: 8px; background: #0d1827; }
+.dataset-metrics dt { color: var(--body); font-size: 13px; }
+.dataset-metrics dd { margin: 4px 0 0; color: #91dfff; font: 500 22px var(--font-mono); }
+.dataset-metrics small { font-size: 12px; }
+.telemetry-results section { margin-top: 18px; }
+.telemetry-results section h3 { font-size: 15px; font-weight: 700; }
+@media (max-width: 680px) {
+  .dataset-sources, .dataset-metrics { grid-template-columns: minmax(0, 1fr); }
+  .dataset-actions { width: 100%; }
+  .dataset-actions .button { flex: 1 1 170px; }
 }
 .measurement-picker { margin-top: 24px; padding-top: 24px; border-top: 1px solid #44617b; min-width: 0; }
 .measurement-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }

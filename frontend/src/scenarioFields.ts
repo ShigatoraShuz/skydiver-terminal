@@ -48,6 +48,10 @@ export const scenarioFields = {
   gravityMps2: nested('environment', 'gravityMps2', 'Gravity', 'm/s²'),
   deployAltitudeM: nested('canopy', 'deployAltitudeM', 'Deployment altitude', 'm'),
   dragAreaM2: nested('canopy', 'dragAreaM2', 'Canopy drag area', 'm²'),
+  inflationDurationS: {
+    ...nested('canopy', 'inflationDurationS', 'Canopy inflation duration', 's'),
+    read: (scenario: Scenario) => scenario.canopy ? scenario.canopy.inflationDurationS ?? 0 : undefined,
+  },
   glideRatio: nested('canopy', 'glideRatio', 'Glide ratio', 'm/m'),
   crosswindMps: nested('windGust', 'crosswindMps', 'Crosswind', 'm/s'),
   verticalWindMps: nested('windGust', 'verticalWindMps', 'Vertical air speed', 'm/s'),

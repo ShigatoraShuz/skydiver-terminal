@@ -34,6 +34,7 @@ class CanopyInput(WireModel):
     deploy_altitude_m: FiniteFloat
     drag_area_m2: FiniteFloat
     glide_ratio: FiniteFloat = 0.0
+    inflation_duration_s: FiniteFloat = 0.0
 
 
 class WindGustInput(WireModel):
@@ -109,6 +110,9 @@ class SummaryOutput(WireModel):
     deployment_time_s: float | None
     opening_acceleration_mps2: float | None
     illustrative_hard_contact: bool
+    full_inflation_time_s: float | None = None
+    peak_opening_deceleration_mps2: float | None = None
+    inflation_altitude_loss_m: float | None = None
 
 
 class SimulationOutput(WireModel):

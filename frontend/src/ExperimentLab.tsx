@@ -30,6 +30,7 @@ const reference = presetBases[0]
 const valueLabels = ['Value 1', 'Value 2', 'Value 3']
 
 function startingValues(base: BaseScenario, field: ScenarioField) {
+  if (field === 'inflationDurationS') return ['0', '1', '3']
   if (base.id === reference.id && field === 'dragAreaM2') return ['2.5', '5.0', '10.0']
   return [String(scenarioFields[field].read(base.scenario)), '', '']
 }
@@ -38,13 +39,15 @@ function downloadCsv(experiment: Experiment) {
   const field = scenarioFields[experiment.field]
   const rows = [
     ['base_scenario', 'input', 'unit', 'tested_value', 'status', 'deployment_time_s', 'descent_time_s',
-      'vertical_contact_speed_mps', 'opening_acceleration_mps2', 'forward_glide_m', 'sideways_drift_m', 'error'],
+      'vertical_contact_speed_mps', 'opening_acceleration_mps2', 'forward_glide_m', 'sideways_drift_m', 'error',
+      ...(experiment.field === 'inflationDurationS' ? ['peak_opening_deceleration_mps2', 'inflation_altitude_loss_m'] : [])],
     ...experiment.trials.map(trial => {
       const result = trial.result?.summary
       return [
         experiment.base.name, field.label, field.unit, trial.value, trial.status,
         result?.deploymentTimeS, result?.durationS, result?.contactSpeedMps,
         result?.openingAccelerationMps2, result?.forwardGlideM, result?.sideDriftM, trial.error,
+        ...(experiment.field === 'inflationDurationS' ? [result?.peakOpeningDecelerationMps2, result?.inflationAltitudeLossM] : []),
       ]
     }),
   ]
@@ -84,6 +87,7 @@ function BaseInputs({ base, field }: { base: BaseScenario; field: ScenarioField 
 
 function ResultTable({ experiment }: { experiment: Experiment }) {
   const { label, unit } = scenarioFields[experiment.field]
+  const inflation = experiment.field === 'inflationDurationS'
   const completed = experiment.trials.filter(trial => trial.result).length
   const finished = experiment.trials.filter(trial => trial.status !== 'Queued' && trial.status !== 'Running').length
   return (
@@ -106,12 +110,13 @@ function ResultTable({ experiment }: { experiment: Experiment }) {
           <thead><tr>
             <th scope="col">Tested value ({unit})</th><th scope="col">Status</th><th scope="col">Deployment time (s)</th>
             <th scope="col">Descent time (s)</th><th scope="col">Contact speed (m/s)</th><th scope="col">Opening accel. (m/s²)</th>
+            {inflation && <><th scope="col">Peak deceleration (m/s&sup2;)</th><th scope="col">Altitude lost before full inflation (m)</th></>}
             <th scope="col">Forward glide (m)</th><th scope="col">Sideways drift (m)</th>
           </tr></thead>
           <tbody>{experiment.trials.map(trial => {
             const summary = trial.result?.summary
             return <tr key={trial.value}>
-              <th scope="row">{String(trial.value)}</th>
+              <th scope="row">{inflation ? trial.value === 0 ? '0 (instant)' : String(trial.value) + ' (gradual)' : String(trial.value)}</th>
               <td className="trial-status">
                 <span className={'trial-badge ' + trial.status.toLowerCase()}>{trial.status}</span>
                 {trial.error && <span className="trial-error">{trial.error}</span>}
@@ -120,12 +125,17 @@ function ResultTable({ experiment }: { experiment: Experiment }) {
               <td>{summary ? format(summary.durationS) : '—'}</td>
               <td>{summary ? format(summary.contactSpeedMps) : '—'}</td>
               <td>{summary?.openingAccelerationMps2 == null ? '—' : format(summary.openingAccelerationMps2)}</td>
+              {inflation && <>
+                <td>{summary?.peakOpeningDecelerationMps2 == null ? '-' : format(summary.peakOpeningDecelerationMps2)}</td>
+                <td>{summary?.inflationAltitudeLossM != null ? format(summary.inflationAltitudeLossM) : summary ? 'Incomplete at contact' : '-'}</td>
+              </>}
               <td>{summary ? distance(summary.forwardGlideM) : '—'}</td>
               <td>{summary ? distance(summary.sideDriftM) : '—'}</td>
             </tr>
           })}</tbody>
         </table>
       </div>
+      {inflation && <p>Peak deceleration is the largest modeled vertical slowdown during opening. Altitude loss is measured from deployment to full inflation.</p>}
       <p>Contact speed and opening acceleration are vertical. Positive side drift is to the right.</p>
     </section>
   )
@@ -163,6 +173,7 @@ export function ExperimentLab({ runs, visible }: { runs: Run[]; visible: boolean
 
   function selectField(key: ScenarioField) {
     setField(key)
+    if (key === 'inflationDurationS') setMetric('accelerationMps2')
     setValues(startingValues(base, key))
     setFormIssue(null)
   }
@@ -230,6 +241,7 @@ export function ExperimentLab({ runs, visible }: { runs: Run[]; visible: boolean
                 {available.map(key => <option key={key} value={key}>{scenarioFields[key].label} ({scenarioFields[key].unit})</option>)}
               </select>
             </label>
+            {field === 'inflationDurationS' && <p className="field-hint">Keep a 0 s trial for instant opening and use positive durations for gradual opening.</p>}
             <div className="input-grid columns-3 lab-values">
               {valueLabels.map((label, index) => <label key={label} className="input-label">{label} ({unit})
                 <input type="number" step="any" inputMode="decimal" value={values[index]}

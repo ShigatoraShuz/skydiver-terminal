@@ -20,6 +20,7 @@ function toValues(scenario: Scenario): Values {
     deployAltitudeM: String(canopy.deployAltitudeM),
     dragAreaM2: String(canopy.dragAreaM2),
     glideRatio: String(canopy.glideRatio),
+    inflationDurationS: String(scenario.canopy?.inflationDurationS ?? 0),
     crosswindMps: String(wind.crosswindMps),
     verticalWindMps: String(wind.verticalWindMps),
     startS: String(wind.startS),
@@ -107,7 +108,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
       initialAltitudeM: n('initialAltitudeM'),
       initialVelocityMps: n('initialVelocityMps'),
       timeStepS: n('timeStepS'),
-      canopy: canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio') } : null,
+      canopy: canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio'), inflationDurationS: n('inflationDurationS') } : null,
       windGust: gustEnabled ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') } : null,
       ...(weatherReference ? { weatherReference } : {}),
     }, selected.title + (edited ? ' · edited' : ''))
@@ -171,7 +172,10 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
                 <input type="checkbox" checked={canopyEnabled} onChange={event => { setCanopyEnabled(event.target.checked); setEdited(true); clear() }} />
                 Enable parachute
               </label>
-              {canopyEnabled && inputs(['deployAltitudeM', 'dragAreaM2', 'glideRatio'], 2)}
+              {canopyEnabled && <>
+                {inputs(['deployAltitudeM', 'dragAreaM2', 'glideRatio', 'inflationDurationS'], 2)}
+                <p className="field-hint">0 s is instant opening. A positive duration increases drag gradually until the canopy is fully open.</p>
+              </>}
             </fieldset>
             <fieldset>
               <legend>Weather</legend>

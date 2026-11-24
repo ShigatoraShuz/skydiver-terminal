@@ -1,3 +1,4 @@
+import { Database, FileUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { calculate, createTrace, format, presets, type Run, type Scenario, type SimulationResult } from './model'
@@ -29,6 +30,7 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
   const [canopy, setCanopy] = useState(false)
   const [deployment, setDeployment] = useState('1000')
   const [canopyDrag, setCanopyDrag] = useState('25')
+  const visibleSources = sources.filter(source => !recentOnly || source.withinFiveYears)
   const selectedPoint = start.trim() && Number.isFinite(Number(start))
     ? track?.samples.find(point => point.timeS >= Number(start) && point.timeS <= Number(end)) ?? null : null
   const atmosphereSummary = !includeAtmosphere
@@ -150,37 +152,51 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
 
   return <section className="telemetry-validation">
     <div className="form-card">
-      <p className="dataset-eyebrow">REAL JUMP DATA</p>
-      <h2>Choose a recording. Compare or simulate.</h2>
-      <p>Compare altitude and downward velocity against a real GNSS track. Choose a verified freefall window, ground elevation, mass and drag area. These inputs are not known from GPS alone; error metrics are exploratory, not a certification of the model.</p>
       <fieldset disabled={busy}>
-        <legend>1. Choose your dataset</legend>
-        <p className="dataset-help">Click a recording below to load it, or import your own CSV.</p>
-        <label className="field-toggle"><input type="checkbox" checked={recentOnly} onChange={e => setRecentOnly(e.target.checked)} />Show demo recordings within five years only</label>
-        <div className="dataset-cards" aria-label="Available jump recordings">
-          {sources.filter(s => !recentOnly || s.withinFiveYears).map(s => <button type="button" key={s.id}
-            className="dataset-card" aria-pressed={track?.source?.id === s.id} onClick={() => void loadSample(s.id)}>
-            <span className="dataset-badge">{s.withinFiveYears ? 'Recent recording' : 'Historical example'}</span>
-            <strong>{s.title}</strong><span>{s.observedAt.slice(0, 10)} · FlySight GPS</span>
-            <span className="dataset-card-action">{track?.source?.id === s.id ? '✓ Selected' : 'Load this recording →'}</span>
-          </button>)}
+        <legend>Choose a recording</legend>
+        <p className="dataset-help">Import a FlySight track or load a demo to compare measured altitude and speed with a modeled descent.</p>
+        <div className="dataset-sources">
+          <div className="dataset-source">
+            <div className="dataset-source-heading">
+              <FileUp aria-hidden="true" />
+              <div><h3>Import a recording</h3><p>FlySight 1 CSV or FlySight 2 TRACK.CSV</p></div>
+            </div>
+            <label className="input-label dataset-upload">Choose a FlySight CSV
+              <input type="file" accept=".csv" onChange={e => void importFile(e.target.files?.[0])} />
+              <span>Maximum file size: 5 MB</span>
+            </label>
+          </div>
+          <div className="dataset-source">
+            <div className="dataset-source-heading">
+              <Database aria-hidden="true" />
+              <div><h3>Demo recordings</h3><p>Public FlySight tracks from real jumps</p></div>
+            </div>
+            {sources.length > 0 ? <>
+              <label className="input-label">Public demo track
+                <select aria-label="Public demo track" value={track?.source?.id ?? ''} onChange={e => void loadSample(e.target.value)}>
+                  <option value="">Choose a demo recording</option>
+                  {visibleSources.map(s => <option value={s.id} key={s.id}>{s.title} · {s.observedAt.slice(0, 10)}</option>)}
+                </select>
+              </label>
+              <label className="field-toggle"><input type="checkbox" checked={recentOnly} onChange={e => setRecentOnly(e.target.checked)} />Show demo recordings within five years only</label>
+              {visibleSources.length > 0 ? <div className="dataset-cards" role="group" aria-label="Available jump recordings">
+                {visibleSources.map(s => <button type="button" key={s.id}
+                  className="dataset-card" aria-pressed={track?.source?.id === s.id} onClick={() => void loadSample(s.id)}>
+                  <strong>{s.title}</strong><span>{s.observedAt.slice(0, 10)} · {s.withinFiveYears ? 'Recent recording' : 'Historical example'}</span>
+                </button>)}
+              </div> : <p className="dataset-empty">No demos match this filter.</p>}
+            </> : <p className="dataset-empty">No demo recordings are installed. Import a local CSV to get started.</p>}
+          </div>
         </div>
-        <label className="input-label">Public demo track
-          <select aria-label="Public demo track" value={track?.source?.id ?? ''} onChange={e => void loadSample(e.target.value)}><option value="">Choose a demo recording</option>
-            {sources.filter(s => !recentOnly || s.withinFiveYears).map(s => <option value={s.id} key={s.id}>{s.title} · {s.observedAt.slice(0, 10)}</option>)}
-          </select>
-        </label>
-        {!sources.length && <p>No local demo logs installed. Import a CSV below.</p>}
-        <label className="input-label dataset-upload">Or import your own recording <span>FlySight 1 CSV or FlySight 2 TRACK.CSV · up to 5 MB</span><input type="file" accept=".csv" onChange={e => void importFile(e.target.files?.[0])} /></label>
-        {track && <>
+        {track && <div className="dataset-loaded">
           <p role="status">Loaded {title}: {track.accepted} accepted, {track.rejected} rejected. First accepted observation: {track.observedAt}.</p>
           {track.source && <p><a href={track.source.sourceUrl} target="_blank" rel="noreferrer">Original dataset</a> · {track.source.note}</p>}
           <p className="field-hint">{track.qualityNote}</p>
-        </>}
+        </div>}
       </fieldset>
       {track && <fieldset disabled={busy} onChange={() => setComparison(null)}>
-        <legend>2. Configure the descent</legend>
-        <p className="field-hint">Times are seconds from the first accepted GPS sample (0–{format(track.samples.at(-1)!.timeS)} s). The suggested 60 s descending window must be checked for deployment. The first selected measurement initializes the solver; no automatic drag fitting is performed.</p>
+        <legend>Configure the descent</legend>
+        <p className="field-hint">Times are seconds from the first accepted GPS sample (0–{format(track.samples.at(-1)!.timeS)} s). Check the suggested window for deployment and enter the ground elevation, mass, and drag area separately from the GPS data.</p>
         <div className="input-grid columns-2">
           {input('Window start (s)', start, setStart)}{input('Window end (s)', end, setEnd)}
           {input('Ground elevation MSL (m)', ground, setGround)}{input('Total jump mass (kg)', mass, setMass)}
@@ -205,18 +221,25 @@ export function TelemetryValidation({ onSimulate }: { onSimulate: (run: Omit<Run
         ground={ground} deployment={canopy ? deployment : null} selectedTime={selectedPoint?.timeS ?? null}
         atmosphereSummary={atmosphereSummary} busy={busy} onSelect={selectMeasurement} />}
       {error && <p className="form-error" role="alert">{error}</p>}
-      <p className="dataset-help">Simulate animates the modeled descent using the selected recording’s initial altitude and velocity. The GPS recording remains the measured reference; its flight path is not replayed.</p>
-      <div className="dataset-actions">
-        <button type="button" className="button primary" disabled={!track || busy} onClick={() => void compare(true)}>{busy ? 'Working…' : 'Run in Simulate →'}</button>
-        <button type="button" className="button secondary" disabled={!track || busy} onClick={() => void compare()}>Compare measured jump</button>
-      </div>
+      {track && <div className="dataset-footer">
+        <p className="dataset-help">Simulate animates the modeled descent from the selected GPS measurement.</p>
+        <div className="dataset-actions">
+          <button type="button" className="button primary" disabled={busy} onClick={() => void compare(true)}>{busy ? 'Working…' : 'Run in Simulate →'}</button>
+          <button type="button" className="button secondary" disabled={busy} onClick={() => void compare()}>Compare measured jump</button>
+        </div>
+      </div>}
     </div>
     {comparison && <div className="glass-card telemetry-results">
-      <h2>Measured vs modeled</h2>
-      <p>{comparison.source} · {comparison.atmosphere}</p>
-      <p role="status">Altitude RMSE {format(comparison.altitudeRmse)} m · Downward velocity RMSE {format(comparison.velocityRmse)} m/s. {comparison.rows.length} of {comparison.selected} selected samples overlap the modeled descent. {comparison.selected - comparison.rows.length > 0 && 'Samples after modeled ground contact are excluded.'}</p>
-      <p className="field-hint">Solid cyan: measured. Dashed amber: modeled. The first selected point initializes the solver and is included in RMSE. Wingsuit lift, maneuvers, GNSS errors and gradual canopy opening are outside this simplified model.</p>
-      <button type="button" className="button secondary" onClick={download}>Download comparison CSV</button>
+      <div className="dataset-results-heading">
+        <div><h2>Measured vs modeled</h2><p>{comparison.source} · {comparison.atmosphere}</p></div>
+        <button type="button" className="button secondary" onClick={download}>Download comparison CSV</button>
+      </div>
+      <dl className="dataset-metrics">
+        <div><dt>Altitude RMSE</dt><dd>{format(comparison.altitudeRmse)} <small>m</small></dd></div>
+        <div><dt>Downward velocity RMSE</dt><dd>{format(comparison.velocityRmse)} <small>m/s</small></dd></div>
+        <div><dt>Overlapping samples</dt><dd>{comparison.rows.length} <small>of {comparison.selected}</small></dd></div>
+      </dl>
+      <p className="field-hint">Solid cyan shows measured data. Dashed amber shows the model. RMSE includes the initial sample and excludes observations after modeled ground contact. Wingsuit lift, maneuvers, GNSS errors and gradual canopy opening are outside this model.</p>
       {(['Altitude', 'Downward velocity'] as const).map((metric, i) => <section key={metric} aria-label={metric + ' validation chart'}>
         <h3>{metric} ({i === 0 ? 'm AGL' : 'm/s'})</h3>
         <div className="validation-chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}>

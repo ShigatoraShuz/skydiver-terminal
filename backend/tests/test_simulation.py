@@ -131,3 +131,41 @@ def test_invalid_request_and_unstable_step_are_actionable():
     with pytest.raises(SimulationError, match="exceeded"):
         Simulation().run(replace(BASE, time_step_s=0.0001))
 
+
+
+def test_canopy_inflation_defaults_to_instant_and_reports_opening_metrics():
+    body = dict(PRESETS["base"])
+    omitted = post_simulation(body).json()
+    instant = post_simulation({**body, "canopy": {**body["canopy"], "inflationDurationS": 0}}).json()
+    assert omitted == instant
+    summary = instant["summary"]
+    assert summary["fullInflationTimeS"] == summary["deploymentTimeS"]
+    assert summary["inflationAltitudeLossM"] == 0
+    assert summary["peakOpeningDecelerationMps2"] == -summary["openingAccelerationMps2"]
+
+    duration = 1.013
+    gradual = post_simulation({**body, "canopy": {**body["canopy"], "inflationDurationS": duration}})
+    assert gradual.status_code == 200
+    result = gradual.json()
+    summary = result["summary"]
+    deployed = next(event for event in result["events"] if event["kind"] == "DEPLOYMENT")
+    assert deployed["timeS"] == instant["summary"]["deploymentTimeS"]
+    assert deployed["accelerationBeforeMps2"] == deployed["accelerationAfterMps2"]
+    assert summary["fullInflationTimeS"] == pytest.approx(deployed["timeS"] + duration)
+    full = next(sample for sample in result["samples"] if sample["timeS"] == summary["fullInflationTimeS"])
+    assert summary["inflationAltitudeLossM"] == pytest.approx(deployed["altitudeM"] - full["altitudeM"])
+    assert 0 < summary["peakOpeningDecelerationMps2"] < instant["summary"]["peakOpeningDecelerationMps2"]
+    assert summary["contactSpeedMps"] == pytest.approx(instant["summary"]["contactSpeedMps"])
+
+    invalid = post_simulation({**body, "canopy": {**body["canopy"], "inflationDurationS": -1}})
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["field"] == "canopy.inflationDurationS"
+
+
+def test_ground_contact_can_precede_full_canopy_inflation():
+    scenario = replace(BASE, canopy=Canopy(10, 2.5, inflation_duration_s=3))
+    summary = Simulation().run(scenario).summary
+    assert summary.deployment_time_s is not None
+    assert summary.peak_opening_deceleration_mps2 is not None
+    assert summary.full_inflation_time_s is None
+    assert summary.inflation_altitude_loss_m is None

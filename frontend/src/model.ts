@@ -6,7 +6,7 @@ export interface Scenario {
   initialAltitudeM: number
   initialVelocityMps: number
   timeStepS: number
-  canopy: { deployAltitudeM: number; dragAreaM2: number; glideRatio: number } | null
+  canopy: { deployAltitudeM: number; dragAreaM2: number; glideRatio: number; inflationDurationS?: number } | null
   windGust: { startS: number; durationS: number; crosswindMps: number; verticalWindMps: number } | null
   weatherReference?: { observationId: string; levelIndex: number; headingDegrees: number } | null
 }
@@ -50,6 +50,9 @@ export interface SimulationResult {
     canopyTerminalSpeedMps: number | null
     deploymentTimeS: number | null
     openingAccelerationMps2: number | null
+    fullInflationTimeS: number | null
+    peakOpeningDecelerationMps2: number | null
+    inflationAltitudeLossM: number | null
     illustrativeHardContact: boolean
   }
 }

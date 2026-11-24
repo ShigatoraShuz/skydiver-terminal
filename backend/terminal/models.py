@@ -35,6 +35,7 @@ class Canopy:
     deploy_altitude_m: float
     drag_area_m2: float
     glide_ratio: float = 0.0
+    inflation_duration_s: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +83,8 @@ class Scenario:
             raise SimulationError("initialVelocityMps", "Initial velocity must be finite.")
 
         if self.canopy:
+            if not isfinite(self.canopy.inflation_duration_s) or self.canopy.inflation_duration_s < 0:
+                raise SimulationError("canopy.inflationDurationS", "Inflation duration must be finite and zero or greater.")
             if not 0 < self.canopy.deploy_altitude_m < self.initial_altitude_m:
                 raise SimulationError(
                     "canopy.deployAltitudeM", "Deployment altitude must be between ground and release."
@@ -154,6 +157,9 @@ class Summary:
     deployment_time_s: float | None
     opening_acceleration_mps2: float | None
     illustrative_hard_contact: bool
+    full_inflation_time_s: float | None = None
+    peak_opening_deceleration_mps2: float | None = None
+    inflation_altitude_loss_m: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

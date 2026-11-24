@@ -314,10 +314,12 @@ export function createScene(run: Run, trace: ReturnType<typeof createTrace>) {
       sprite(ctx, images, hard ? 'hard' : 'landed', actualX, 417, hard ? 62 : 35, 1)
     } else if (state.phase === 'CANOPY' && deployment) {
       const canopyDuration = duration - deployment.timeS
-      const inflation = smooth(0, Math.min(5.5, canopyDuration * 0.65), elapsed - deployment.timeS)
+      const configuredDuration = run.scenario.canopy?.inflationDurationS ?? 0
+      const visualDuration = configuredDuration || Math.min(5.5, canopyDuration * 0.65)
+      const inflation = smooth(0, visualDuration, elapsed - deployment.timeS)
       const flare = hard ? 0 : smooth(0, Math.min(5.5, canopyDuration * 0.28), elapsed - Math.max(deployment.timeS, duration - 5.5))
       const width = interpolate(84, 151, inflation) - flare * 30
-      const opening = smooth(0, Math.min(2, canopyDuration * .35), elapsed - deployment.timeS)
+      const opening = smooth(0, Math.min(2, visualDuration, canopyDuration * .35), elapsed - deployment.timeS)
       sprite(ctx, images, 'fall', x, height + 10, 150, .5, 1 - opening)
       const lean = clamp(-state.crosswindMps * 0.012, -0.25, 0.25)
       const feet = interpolate(height + 18, 417, smooth(duration - Math.min(5.5, canopyDuration), duration, elapsed))
