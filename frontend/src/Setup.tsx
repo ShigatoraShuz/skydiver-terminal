@@ -7,7 +7,7 @@ import { WeatherPicker } from './WeatherPicker'
 type Values = Record<Field, string>
 
 function toValues(scenario: Scenario): Values {
-  const canopy = scenario.canopy ?? { deployAltitudeM: scenario.initialAltitudeM * 0.4, dragAreaM2: scenario.skydiver.bodyDragAreaM2 * 5, glideRatio: 0.35 }
+  const canopy = scenario.canopy ?? { deployAltitudeM: scenario.initialAltitudeM * 0.4, dragAreaM2: Math.max(0.5, scenario.skydiver.bodyDragAreaM2) * 5, glideRatio: 0.35 }
   const wind = scenario.windGust ?? { crosswindMps: 18, verticalWindMps: 3, startS: 55, durationS: 15 }
   return {
     massKg: String(scenario.skydiver.massKg),
@@ -40,6 +40,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
   const [selected, setSelected] = useState(presets[0])
   const [values, setValues] = useState(() => toValues(presets[0].scenario))
   const [canopyEnabled, setCanopyEnabled] = useState(true)
+  const [mode, setMode] = useState<'drag' | 'gravity-only'>('drag')
   const [gustEnabled, setGustEnabled] = useState(false)
   const [edited, setEdited] = useState(false)
   const [weatherReference, setWeatherReference] = useState<Scenario['weatherReference']>(null)
@@ -65,6 +66,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     setWeatherLabel('')
     setAtmosphereChoice('manual')
     setSelected(preset)
+    setMode(preset.scenario.mode ?? 'drag')
     setValues(toValues(preset.scenario))
     setCanopyEnabled(Boolean(preset.scenario.canopy))
     setGustEnabled(Boolean(preset.scenario.windGust))
@@ -102,15 +104,16 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     }
     const n = (field: Field) => Number(values[field])
     onRun({
-      skydiver: { massKg: n('massKg'), bodyDragAreaM2: n('bodyDragAreaM2') },
+      mode,
+      skydiver: { massKg: n('massKg'), bodyDragAreaM2: mode === 'gravity-only' ? 0 : n('bodyDragAreaM2') },
       environment: { gravityMps2: n('gravityMps2'), airDensityKgM3: n('airDensityKgM3'),
         ...(atmosphereChoice === 'standard' ? { densityModel: 'us-standard-1976' as const, groundElevationM: Number(groundElevation) } : {}) },
       initialAltitudeM: n('initialAltitudeM'),
       initialVelocityMps: n('initialVelocityMps'),
       timeStepS: n('timeStepS'),
-      canopy: canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio'), inflationDurationS: n('inflationDurationS') } : null,
-      windGust: gustEnabled ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') } : null,
-      ...(weatherReference ? { weatherReference } : {}),
+      canopy: mode !== 'gravity-only' && canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio'), inflationDurationS: n('inflationDurationS') } : null,
+      windGust: mode !== 'gravity-only' && gustEnabled ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') } : null,
+      ...(mode !== 'gravity-only' && weatherReference ? { weatherReference } : {}),
     }, selected.title + (edited ? ' · edited' : ''))
   }
 
@@ -141,9 +144,18 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
           </select>
         </label>
         <p>{selected.description}</p>
+        {selected.id === 'chapter14' && <p><a href="https://www.intromodeling.com/introduction-to-modeling-and-simulation-with-matlab-and-python/chapter-14/" target="_blank" rel="noreferrer">Source: Gordon &amp; Guilfoos · Skydiver Project (2017)</a></p>}
       </div>
       <form className="setup-controls" onSubmit={submit} noValidate>
         <div className="setup-fields">
+          <label className="input-label">Simulation mode<select value={mode === 'gravity-only' ? mode : canopyEnabled ? 'parachute' : 'drag'} onChange={e => {
+            const gravity = e.target.value === 'gravity-only'
+            setMode(gravity ? 'gravity-only' : 'drag'); setCanopyEnabled(e.target.value === 'parachute')
+            if (gravity) { setGustEnabled(false); setWeatherReference(null); setWeatherLabel(''); setAtmosphereChoice('manual') }
+            else if (Number(values.bodyDragAreaM2) === 0) update('bodyDragAreaM2', '0.5')
+            setEdited(true); clear()
+          }}><option value="gravity-only">Gravity only · no air resistance</option><option value="drag">Free fall with drag</option><option value="parachute">Parachute descent</option></select></label>
+          {mode === 'gravity-only' && <p className="field-hint">Theoretical benchmark: drag, canopy and wind are disabled; no finite terminal velocity exists. No landing-safety conclusion is implied.</p>}
           {inputs(['initialAltitudeM', 'massKg'], 2)}
           <details ref={advanced} className="setup-advanced">
             <summary>Advanced settings <ChevronDown size={16} /></summary>
@@ -169,7 +181,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
             <fieldset>
               <legend>Parachute</legend>
               <label className="field-toggle">
-                <input type="checkbox" checked={canopyEnabled} onChange={event => { setCanopyEnabled(event.target.checked); setEdited(true); clear() }} />
+                <input type="checkbox" disabled={mode === 'gravity-only'} checked={canopyEnabled} onChange={event => { setCanopyEnabled(event.target.checked); setEdited(true); clear() }} />
                 Enable parachute
               </label>
               {canopyEnabled && <>
@@ -181,7 +193,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
               <legend>Weather</legend>
               {weatherReference && <p className="field-hint" role="status">Applied NOAA IGRA 2.2: {weatherLabel}. Editing density or wind switches to manual weather.</p>}
               <label className="field-toggle">
-                <input type="checkbox" checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setWeatherReference(null); setWeatherLabel(''); setEdited(true); clear() }} />
+                <input type="checkbox" disabled={mode === 'gravity-only'} checked={gustEnabled} onChange={event => { setGustEnabled(event.target.checked); setWeatherReference(null); setWeatherLabel(''); setEdited(true); clear() }} />
                 Enable wind gust
               </label>
               {gustEnabled && <>

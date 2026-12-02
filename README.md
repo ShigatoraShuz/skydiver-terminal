@@ -1,5 +1,94 @@
 # AEROVELL
 
+## Local scientific enhancement
+
+The `added-RMSE-Comparison` branch adds **Verification**
+and **Validation** navigation while retaining the original visual design and
+Forward Euler solver. Start both services with
+`npm run dev` from this folder in Command Prompt.
+
+- **Setup → Simulation mode**: gravity only, free fall with drag, or parachute
+  descent. Gravity only disables drag/canopy/wind and returns no finite terminal
+  speed. The research reference remains 3000 m / 1200 m; the supplementary
+  Chapter 14 preset uses 1219.2 m / 609.6 m with illustrative equipment inputs.
+- **Verification**: dynamic analytical benchmarks, absolute and relative errors,
+  convergence order, equilibrium terminal-speed check, physical consistency,
+  inflation refinement and JSON export. Relative errors and convergence orders
+  with undefined denominators or roundoff-level errors show N/A.
+- **Validation**: existing recordings/import/table/random-state selection, now
+  evaluated by Python. Adds MAE, mean signed error, per-point residual/absolute/
+  relative errors, coverage, phase notes, optional canopy inflation, provenance
+  and JSON reports. Atmospheric adjustment remains off by default.
+  **Match recording conditions (optional)** applies only supplied, documented
+  mass, ground elevation, drag, phase window, density and canopy settings. Unknown
+  fields remain unchanged as assumptions. Supply a condition source/evidence
+  description before applying. A confirmed free-fall phase disables the canopy;
+  standard atmosphere is explicitly an assumption, and observed density must be
+  entered to select measured density. The current demos have no documented
+  condition profiles; nothing is inferred from GPS or fitted to reduce errors.
+  An optional catalog `conditions` profile can prefill supplied fields for future
+  documented recordings. Applied values, evidence and subsequent edits are
+  included in report provenance; supplied evidence is not independently verified.
+- **Compare → Validation results**: keeps completed empirical comparisons for the
+  current session, including comparisons produced by Run in Simulate. Select a
+  comparison for metrics, provenance, the saved configuration, atmosphere,
+  criteria, observed/model and residual plots, paginated evaluated measurements,
+  model outcome and events, and limitations. Exports include all evaluated rows.
+  Editing inputs does not change saved reports. Refresh clears session history;
+  download reports to retain them. Simulation-only runs are not validation evidence.
+- **Learn**: full equations, SI units, assumptions, conceptual flow and an
+  interactive old-state Forward Euler arithmetic example.
+- **Experiment Lab**: eight predefined controlled sensitivity experiments and
+  full configuration/result JSON exports. Release-height trials disable canopy
+  to avoid deployment above release. Other predefined trials use the paper base.
+
+These are supplementary software features. Original paper results and model
+assumptions are preserved. See [PAPER_ALIGNMENT.md](PAPER_ALIGNMENT.md) for the
+section mapping and two details to address if revising the paper. No calibration
+was added because suitable independent datasets are unavailable.
+
+Generate actual reports and reproduce paper results locally:
+
+```bat
+.venv\Scripts\python.exe scripts\test_report.py
+.venv\Scripts\python.exe scripts\reproduce_paper.py
+```
+
+Outputs are under gitignored `local-data/`. Verification can read the generated
+test report and flags stale source fingerprints. It never starts a test process.
+Run browser checks against the running app:
+
+```bat
+set TERMINAL_BASE_URL=http://127.0.0.1:5174
+.venv\Scripts\python.exe tests\scientific_flow.py
+.venv\Scripts\python.exe tests\weather_flow.py
+.venv\Scripts\python.exe tests\data_options_flow.py
+.venv\Scripts\python.exe tests\measurement_selection_flow.py
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+```
+
+API additions (all POST except the test report GET):
+
+| Route | Input / output |
+| --- | --- |
+| `/api/verification/analytical`, `/convergence` | Scenario, evaluationTimeS, 2–4 steps; exact values, numerical rows, orders and curves |
+| `/api/verification/terminal-velocity` | Body-only still-air constant-density scenario; equilibrium speed/acceleration or null |
+| `/api/verification/consistency` | Scenario; computed state, event and force invariants |
+| `/api/verification/inflation-refinement` | Canopy scenario and steps; 0, 1, 3 s opening summaries |
+| `/api/verification/test-report` (GET) | Locally generated test counts, duration, timestamps and source fingerprints |
+| `/api/validation/compare`, `/report` | Scenario initialized from first selected point, strictly ordered points, ground, provenance and optional criteria; aligned rows, metrics, coverage, window and report |
+| `/api/validation/quality` | FlySight content; parser counts and quality note |
+
+`mode` defaults to `drag` for backward compatibility; `gravity-only` requires
+zero body area and excludes canopy/wind. Original simulation and telemetry
+endpoints remain available. Validation relative-error aggregation excludes
+reference magnitudes at or below 1 m or 1 m/s, reports the number included, and
+also evaluates altitude loss. Near-zero relative values are null. No observations
+are extrapolated beyond modeled contact. Criteria require intendedUse,
+justification, altitudeRmseMax, velocityMaeMax and minimumCoveragePercent; without
+them a comparison remains exploratory. Criteria do not establish real-world safety.
+
 AEROVELL is a classroom skydiver simulator. A Python Forward Euler solver returns one trajectory for the React dashboard, Canvas 2D playback, and comparison charts.
 
 ## Run locally on Windows

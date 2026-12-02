@@ -1,5 +1,40 @@
 # Real-world dataset integration handover
 
+## December 2 local enhancement handover
+
+Delivery branch: `added-RMSE-Comparison`, based on `8865661`. The user authorized
+publishing these enhancements on December 2, 2026. The historical
+handover below is retained as baseline context, not a description of every new
+feature. Read `PAPER_ALIGNMENT.md` and the README enhancement section first.
+
+New core files: `backend/terminal/{verification,validation,metrics}.py`,
+`frontend/src/{Verification,FormulaLibrary}.tsx`, `frontend/src/science.ts`,
+`backend/tests/test_scientific_evaluation.py`, `tests/scientific_flow.py`,
+`scripts/test_report.py`, and `scripts/reproduce_paper.py`.
+
+The solver only changes to support explicitly selected zero-drag gravity motion
+and null terminal velocity; positive-drag and original inflation outputs remain
+unchanged. GNSS interpolation and metrics moved into Python, preserving the
+initialized-point and modeled-contact overlap policies. Existing data/random
+selection and Simulate handoff remain available. The two data browser suites now
+inspect the comparison API's nested scenario/result instead of the old standalone
+simulation request; their behavioral assertions are preserved.
+
+Checked: 31 backend cases pass, including original paper results; TypeScript and
+production build; desktop/mobile scientific, weather, dataset and measurement
+selection flows; real GNSS result reproduction. Generated backend reports include
+actual case counts and source fingerprints; output files and raw datasets stay in
+gitignored `local-data/`. Browser screenshots/exports stay in `test-results/`.
+
+Known limitation: the legacy `browser_flow.py` targets removed preview controls
+and the intro's old canvas assumptions. It is preserved and not reported as
+passing. The new targeted suites cover enhanced pages, selection, exports and
+gravity playback. No optional calibration or operational safety claims were added.
+
+Paper audit: preserve baseline 22-test count as historical. Document new metrics
+and optional measured-jump inflation as later additions. Finest-step 3 s loss is
+117.8649945 m (117.86 rounded), versus 117.87 in the paper; main results unchanged.
+
 Prepared November 23, 2026 (Asia/Taipei). Branch: `real-world_dataset`, based on `aerovell-redesign` at `5ab146827aedaff56b6d35ab299bdeac8861efcf`.
 
 ## Delivered behavior

@@ -17,7 +17,7 @@ class Simulation:
         reference_density = environment.density_at(0)
         body_k = (0.5 * reference_density * skydiver.body_drag_area_m2) / mass
         canopy_k = (0.5 * reference_density * canopy.drag_area_m2) / mass if canopy else body_k
-        if not all(isfinite(k) and k > 0 and isfinite(gravity / k) for k in (body_k, canopy_k)):
+        if scenario.mode != 'gravity-only' and not all(isfinite(k) and k > 0 and isfinite(gravity / k) for k in (body_k, canopy_k)):
             raise SimulationError("environment.airDensityKgM3", "Use smaller physical inputs. The drag coefficient is outside numerical range.")
 
         t, h, v = 0.0, scenario.initial_altitude_m, scenario.initial_velocity_mps
@@ -140,13 +140,13 @@ class Simulation:
                     peak_opening_deceleration = max(0.0, -after[0])
             samples.append(sample(*after))
 
-        body_terminal = sqrt(gravity / body_k)
+        body_terminal = sqrt(gravity / body_k) if body_k else None
         speed = abs(v)
         summary = Summary(
             t, speed, forward, drift, body_terminal, sqrt(gravity / canopy_k) if canopy else None,
             deployment.time_s if deployment else None,
             deployment.acceleration_after_mps2 if deployment else None,
-            speed >= HARD_CONTACT_FRACTION * body_terminal,
+            body_terminal is None or speed >= HARD_CONTACT_FRACTION * body_terminal,
             full_inflation_time_s=full_inflation_time,
             peak_opening_deceleration_mps2=peak_opening_deceleration,
             inflation_altitude_loss_m=inflation_altitude_loss,

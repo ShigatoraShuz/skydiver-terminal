@@ -2,6 +2,7 @@ import { Layers, LocateFixed, Plane, Play, SlidersHorizontal } from 'lucide-reac
 import { useState, type CSSProperties } from 'react'
 import { sceneAssets } from './assets'
 import hero from '../../assets/terminal-visuals/aerovell-intro.webp'
+import { FormulaLibrary } from './FormulaLibrary'
 
 const effects = [
   ['Total mass', 'More mass reduces drag-induced acceleration for the same speed and drag area.'],
@@ -84,6 +85,7 @@ export function Guide({ about, onSetup, onSimulate }: { about: boolean; onSetup:
       </section>
     </> : <>
       <ForceExplorer />
+      <FormulaLibrary />
       <section className="guide-section" aria-labelledby="stages-title">
         <h2 id="stages-title">Follow the descent</h2>
         <div className="guide-cards">

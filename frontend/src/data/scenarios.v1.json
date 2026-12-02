@@ -10,11 +10,13 @@
     "windGust": null
   },
   "presets": [
-    { "id": "reference", "title": "Classroom reference", "description": "Baseline canopy and glide", "overrides": {} },
+    { "id": "reference", "title": "AEROVELL Research Reference", "description": "Original paper inputs: 3,000 m release, 1,200 m deployment. Illustrative classroom equipment.", "overrides": {} },
     { "id": "high-drag", "title": "Higher canopy drag", "description": "Slower descent, sharper opening", "overrides": { "canopy": { "deployAltitudeM": 1200, "dragAreaM2": 10, "glideRatio": 0.35 } } },
     { "id": "wider-glide", "title": "Wider glide", "description": "Same drag, farther forward glide", "overrides": { "canopy": { "deployAltitudeM": 1200, "dragAreaM2": 10, "glideRatio": 1.25 } } },
     { "id": "late-deployment", "title": "Late deployment", "description": "Little distance to slow down", "overrides": { "canopy": { "deployAltitudeM": 10, "dragAreaM2": 2.5, "glideRatio": 0.35 } } },
     { "id": "no-deployment", "title": "No deployment", "description": "Free fall continues to contact", "overrides": { "canopy": null } },
-    { "id": "wind-gust", "title": "Wind gust", "description": "Sudden crosswind and downdraft", "overrides": { "windGust": { "startS": 55, "durationS": 15, "crosswindMps": 18, "verticalWindMps": 3 } } }
+    { "id": "wind-gust", "title": "Wind gust", "description": "Sudden crosswind and downdraft", "overrides": { "windGust": { "startS": 55, "durationS": 15, "crosswindMps": 18, "verticalWindMps": 3 } } },
+    { "id": "chapter14", "title": "Gordon & Guilfoos Skydiver Reference", "description": "Adapted from the Skydiver Project in Steven I. Gordon and Brian Guilfoos, Introduction to Modeling and Simulation with MATLAB and Python (2017). The 4,000 ft release and 2,000 ft deployment are converted to SI. Mass and drag remain illustrative classroom assumptions, not equipment specifications.", "overrides": { "initialAltitudeM": 1219.2, "canopy": { "deployAltitudeM": 609.6, "dragAreaM2": 2.5, "glideRatio": 0.35 } } },
+    { "id": "gravity-only", "title": "Gravity-Only Benchmark", "description": "Supplementary theoretical benchmark without aerodynamic resistance. No finite terminal velocity.", "overrides": { "mode": "gravity-only", "skydiver": { "massKg": 75, "bodyDragAreaM2": 0 }, "canopy": null } }
   ]
 }

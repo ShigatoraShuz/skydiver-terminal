@@ -22,20 +22,20 @@ with sync_playwright() as p:
         expect(page.get_by_role('status').filter(has_text='Loaded')).to_contain_text('2026-07-15')
         optional = page.get_by_label('Apply an atmospheric model or dataset to this jump comparison (optional)')
         expect(optional).not_to_be_checked()
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
         baseline = pending.value
         assert baseline.ok, baseline.text()
-        assert not baseline.request.post_data_json['environment'].get('densityModel')
+        assert not baseline.request.post_data_json['scenario']['environment'].get('densityModel')
         expect(page.get_by_role('heading', name='Measured vs modeled', exact=True)).to_be_visible()
         optional.check()
         expect(page.get_by_role('heading', name='Measured vs modeled', exact=True)).to_have_count(0)
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
         standard = pending.value
         assert standard.ok, standard.text()
-        assert standard.request.post_data_json['environment']['densityModel'] == 'us-standard-1976'
-        assert standard.json()['summary']['durationS'] != baseline.json()['summary']['durationS']
+        assert standard.request.post_data_json['scenario']['environment']['densityModel'] == 'us-standard-1976'
+        assert standard.json()['result']['summary']['durationS'] != baseline.json()['result']['summary']['durationS']
         page.get_by_role('heading', name='Measured vs modeled', exact=True).scroll_into_view_if_needed()
         page.screenshot(path=str(OUT / f'data-options-{width}.png'), full_page=True)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -44,17 +44,17 @@ with sync_playwright() as p:
         assert download.value.suggested_filename == 'skydiver-telemetry-comparison.csv'
         page.get_by_label('Comparison atmosphere', exact=True).select_option('igra')
         page.get_by_role('button', name='Apply observed weather').click()
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
         combined = pending.value
         assert combined.ok, combined.text()
-        assert combined.json()['weatherSource']['dataset'] == 'NOAA IGRA 2.2'
+        assert combined.json()['result']['weatherSource']['dataset'] == 'NOAA IGRA 2.2'
         optional.uncheck()
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
-        assert pending.value.json()['weatherSource'] is None
+        assert pending.value.json()['result']['weatherSource'] is None
         # A recording card can launch the exact configured model into the player.
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Run in Simulate →').click()
         assert pending.value.ok
         page.wait_for_url('**/#simulate')

@@ -35,9 +35,9 @@ with sync_playwright() as p:
         expect(table.locator('tr[aria-selected=true]')).to_contain_text('26')
         page.get_by_label('Total jump mass (kg)', exact=True).fill('79')
         page.get_by_label('Body drag area (m²)', exact=True).fill('0.7')
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
-        payload = pending.value.request.post_data_json
+        payload = pending.value.request.post_data_json['scenario']
         assert pending.value.ok, pending.value.text()
         assert payload['initialAltitudeM'] == samples[25]['heightMslM']
         assert payload['initialVelocityMps'] == samples[25]['velocityMps']
@@ -66,9 +66,9 @@ with sync_playwright() as p:
         valid_canopy = [s for s in samples if s['velocityMps'] > 0 and s['heightMslM'] > 2800]
         expect(page.get_by_label('Window start (s)', exact=True)).to_have_value(str(valid_canopy[-1]['timeS']))
         optional.check()
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Run in Simulate →').click()
-        payload = pending.value.request.post_data_json
+        payload = pending.value.request.post_data_json['scenario']
         assert pending.value.ok, pending.value.text()
         assert payload['initialAltitudeM'] == valid_canopy[-1]['heightMslM']
         assert payload['initialVelocityMps'] == valid_canopy[-1]['velocityMps']
@@ -82,10 +82,10 @@ with sync_playwright() as p:
         page.get_by_label('Comparison atmosphere', exact=True).select_option('igra')
         page.get_by_role('button', name='Apply observed weather').click()
         page.get_by_role('button', name='Generate random scenario').click()
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Compare measured jump', exact=True).click()
         assert pending.value.ok, pending.value.text()
-        assert pending.value.json()['weatherSource']['dataset'] == 'NOAA IGRA 2.2'
+        assert pending.value.json()['result']['weatherSource']['dataset'] == 'NOAA IGRA 2.2'
         expect(page.get_by_label('Selected measurement', exact=True)).to_contain_text('sensitivity experiment')
         optional.uncheck()
         page.get_by_label('Include parachute in modeled trajectory').uncheck()
@@ -93,7 +93,7 @@ with sync_playwright() as p:
         page.get_by_role('button', name='Generate random scenario').click()
         expect(page.get_by_label('Window start (s)', exact=True)).to_have_value('79')
         expect(page.get_by_label('Window end (s)', exact=True)).to_have_value('79')
-        with page.expect_response(lambda r: r.url.endswith('/api/simulations')) as pending:
+        with page.expect_response(lambda r: r.url.endswith('/api/validation/compare')) as pending:
             page.get_by_role('button', name='Run in Simulate →').click()
         assert pending.value.ok, pending.value.text()
         page.wait_for_url('**/#simulate')

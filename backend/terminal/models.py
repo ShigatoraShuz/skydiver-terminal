@@ -59,8 +59,13 @@ class Scenario:
     time_step_s: float = 0.05
     canopy: Canopy | None = None
     wind_gust: WindGust | None = None
+    mode: str = 'drag'
 
     def validate(self) -> None:
+        if self.mode not in ('drag', 'gravity-only'):
+            raise SimulationError('mode', 'Choose drag or gravity-only.')
+        if self.mode == 'gravity-only' and (self.canopy or self.wind_gust):
+            raise SimulationError('mode', 'Gravity-only benchmarks exclude canopy and wind.')
         if self.environment.density_model not in ('constant', 'us-standard-1976'):
             raise SimulationError('environment.densityModel', 'Choose constant density or U.S. Standard Atmosphere 1976.')
         if not isfinite(self.environment.ground_elevation_m):
@@ -70,7 +75,6 @@ class Scenario:
             raise SimulationError('environment.groundElevationM', 'Standard atmosphere requires the whole descent between 0 and 86000 m MSL.')
         positive = (
             ("skydiver.massKg", self.skydiver.mass_kg, "Total mass"),
-            ("skydiver.bodyDragAreaM2", self.skydiver.body_drag_area_m2, "Body drag area"),
             ("environment.gravityMps2", self.environment.gravity_mps2, "Gravity"),
             ("environment.airDensityKgM3", self.environment.air_density_kg_m3, "Air density"),
             ("initialAltitudeM", self.initial_altitude_m, "Initial altitude"),
@@ -79,6 +83,9 @@ class Scenario:
         for field, value, label in positive:
             if not isfinite(value) or value <= 0:
                 raise SimulationError(field, f"{label} must be a finite number greater than zero.")
+        drag = self.skydiver.body_drag_area_m2
+        if not isfinite(drag) or (drag != 0 if self.mode == 'gravity-only' else drag <= 0):
+            raise SimulationError('skydiver.bodyDragAreaM2', 'Use zero drag for gravity-only; positive drag otherwise.')
         if not isfinite(self.initial_velocity_mps):
             raise SimulationError("initialVelocityMps", "Initial velocity must be finite.")
 
@@ -152,7 +159,7 @@ class Summary:
     contact_speed_mps: float
     forward_glide_m: float
     side_drift_m: float
-    body_terminal_speed_mps: float
+    body_terminal_speed_mps: float | None
     canopy_terminal_speed_mps: float | None
     deployment_time_s: float | None
     opening_acceleration_mps2: float | None

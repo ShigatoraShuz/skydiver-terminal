@@ -16,11 +16,14 @@ import { Player } from './Player'
 import { Setup } from './Setup'
 
 const Compare = lazy(async () => ({ default: (await import('./Compare')).Compare }))
+const Verification = lazy(async () => ({ default: (await import('./Verification')).Verification }))
 
 const nav = [
   { id: 'setup', label: 'Setup', icon: setupIcon },
   { id: 'simulate', label: 'Simulate', icon: simulateIcon },
   { id: 'compare', label: 'Compare', icon: compareIcon },
+  { id: 'verification', label: 'Verification', icon: compareIcon },
+  { id: 'validation', label: 'Validation', icon: compareIcon },
   { id: 'learn', label: 'Learn', icon: learnIcon },
   { id: 'about', label: 'About', icon: aboutIcon },
 ] as const
@@ -28,7 +31,7 @@ type Page = typeof nav[number]['id']
 type Route = Page | CompareView
 
 function isCompareRoute(route: string): route is CompareView {
-  return route === 'compare' || route === 'outcomes' || route === 'experiments' || route === 'validation'
+  return route === 'compare' || route === 'outcomes' || route === 'experiments' || route === 'validation' || route === 'validation-results'
 }
 
 function readRoute(): Route {
@@ -201,7 +204,7 @@ export function App() {
           <img className="brand-logo" src={mark} alt="AEROVELL" />
         </a>
         <nav aria-label="Main navigation">
-          {nav.map(item => <a key={item.id} href={'#' + item.id} aria-current={item.id === page ? 'page' : undefined} onClick={() => navigate(item.id)}>
+          {nav.map(item => <a key={item.id} href={'#' + item.id} aria-current={(item.id === route || (item.id === page && route !== 'validation')) ? 'page' : undefined} onClick={() => navigate(item.id)}>
             <span className="nav-icon" style={{ maskImage: 'url("' + item.icon + '")' }} aria-hidden="true" />
             {item.label}
           </a>)}
@@ -232,6 +235,7 @@ export function App() {
                 }} />
             </Suspense>
           </div>}
+          {page === 'verification' && <Suspense fallback={<p role="status">Loading verification…</p>}><Verification /></Suspense>}
           {(page === 'learn' || page === 'about') && <Guide about={page === 'about'} onSetup={() => navigate('setup')} onSimulate={() => navigate('simulate')} />}
         </div>
       </main>

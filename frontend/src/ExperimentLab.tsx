@@ -3,6 +3,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { calculate, distance, format, presets, SimulationRequestError, type Run, type Scenario, type SimulationResult } from './model'
 import { scenarioFieldKeys, scenarioFields, type ScenarioField } from './scenarioFields'
 import { TrajectoryCharts, trajectoryMetrics, type TrajectoryMetric } from './TrajectoryCharts'
+import { exportJson } from './science'
+
+const classroomExperiments: {field:ScenarioField; values:number[]; bodyOnly?:boolean}[] = [
+  {field:'massKg',values:[60,75,90]}, {field:'initialAltitudeM',values:[1000,2000,3000],bodyOnly:true},
+  {field:'deployAltitudeM',values:[600,900,1200]}, {field:'bodyDragAreaM2',values:[.35,.5,.65]},
+  {field:'dragAreaM2',values:[2.5,5,10]}, {field:'airDensityKgM3',values:[1,1.225,1.4]},
+  {field:'inflationDurationS',values:[0,1,3]}, {field:'timeStepS',values:[.1,.05,.025]},
+]
 
 interface BaseScenario {
   id: string
@@ -137,6 +145,8 @@ function ResultTable({ experiment }: { experiment: Experiment }) {
       </div>
       {inflation && <p>Peak deceleration is the largest modeled vertical slowdown during opening. Altitude loss is measured from deployment to full inflation.</p>}
       <p>Contact speed and opening acceleration are vertical. Positive side drift is to the right.</p>
+      <button className="button secondary" onClick={()=>exportJson('experiment.json',experiment)}>Export full configuration and results</button>
+      {experiment.trials.filter(t=>t.result).length===3&&<p>Observed contact speeds, in configured trial order: {experiment.trials.map(t=>format(t.result!.summary.contactSpeedMps)).join(' → ')} m/s. This is a controlled classroom comparison, not a general safety conclusion.</p>}
     </section>
   )
 }
@@ -230,6 +240,11 @@ export function ExperimentLab({ runs, visible }: { runs: Run[]; visible: boolean
         <form className="form-card" onSubmit={event => void start(event)} noValidate>
           <fieldset disabled={running} className="lab-fields">
             <legend>Configure experiment</legend>
+            <label className="input-label">Predefined classroom experiment<select defaultValue="" onChange={e=>{
+              const choice=classroomExperiments.find(x=>x.field===e.target.value);if(!choice)return
+              setBaseId(choice.bodyOnly?'preset-no-deployment':reference.id);setField(choice.field);setValues(choice.values.map(String));setFormIssue(null)
+              setMetric(choice.field==='inflationDurationS'?'accelerationMps2':'velocityMps')
+            }}><option value="">Choose a sensitivity experiment</option>{classroomExperiments.map(x=><option key={x.field} value={x.field}>{scenarioFields[x.field].label}{x.bodyOnly?' · no canopy':''}</option>)}</select></label>
             <label className="input-label">Base scenario
               <select value={base.id} onChange={event => selectBase(event.target.value)}>
                 <optgroup label="Classroom presets">{presetBases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>

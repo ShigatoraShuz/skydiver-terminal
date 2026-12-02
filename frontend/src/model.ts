@@ -1,6 +1,7 @@
 import presetDocument from './data/scenarios.v1.json'
 
 export interface Scenario {
+  mode?: 'drag' | 'gravity-only'
   skydiver: { massKg: number; bodyDragAreaM2: number }
   environment: { gravityMps2: number; airDensityKgM3: number; densityModel?: 'constant' | 'us-standard-1976'; groundElevationM?: number }
   initialAltitudeM: number
@@ -46,7 +47,7 @@ export interface SimulationResult {
     contactSpeedMps: number
     forwardGlideM: number
     sideDriftM: number
-    bodyTerminalSpeedMps: number
+    bodyTerminalSpeedMps: number | null
     canopyTerminalSpeedMps: number | null
     deploymentTimeS: number | null
     openingAccelerationMps2: number | null
@@ -74,7 +75,7 @@ export interface Preset {
 
 export const presets: Preset[] = presetDocument.presets.map(({ overrides, ...preset }) => ({
   ...preset,
-  scenario: { ...presetDocument.base, ...overrides },
+  scenario: { ...presetDocument.base, ...overrides } as Scenario,
 }))
 
 export interface InputIssue {
@@ -142,7 +143,8 @@ export function createTrace(result: SimulationResult) {
   return { sampleAt, boundaries }
 }
 
-export function format(value: number, digits = 2) {
+export function format(value: number | null, digits = 2) {
+  if (value === null) return 'N/A'
   const clean = Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value
   return clean.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
