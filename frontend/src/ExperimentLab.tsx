@@ -4,6 +4,7 @@ import { calculate, distance, format, presets, SimulationRequestError, type Run,
 import { scenarioFieldKeys, scenarioFields, type ScenarioField } from './scenarioFields'
 import { TrajectoryCharts, trajectoryMetrics, type TrajectoryMetric } from './TrajectoryCharts'
 import { exportJson } from './science'
+import { ExperimentPlayback } from './ExperimentPlayback'
 
 const classroomExperiments: {field:ScenarioField; values:number[]; bodyOnly?:boolean}[] = [
   {field:'massKg',values:[60,75,90]}, {field:'initialAltitudeM',values:[1000,2000,3000],bodyOnly:true},
@@ -168,6 +169,10 @@ export function ExperimentLab({ runs, visible }: { runs: Run[]; visible: boolean
   const series = useMemo(() => experiment?.trials.flatMap((trial, index) => trial.result
     ? [{ label: String(trial.value) + ' ' + scenarioFields[experiment.field].unit, result: trial.result, styleIndex: index }]
     : []) ?? [], [experiment])
+  const playbackRuns = useMemo(() => experiment?.trials.flatMap((trial, index) => trial.result ? [{
+    id: index, title: scenarioFields[experiment.field].label + ': ' + trial.value + ' ' + scenarioFields[experiment.field].unit,
+    scenario: scenarioFields[experiment.field].withValue(experiment.base.scenario, trial.value), result: trial.result,
+  }] : []) ?? [], [experiment])
 
   useEffect(() => () => operation.current?.abort(), [])
 
@@ -279,6 +284,7 @@ export function ExperimentLab({ runs, visible }: { runs: Run[]; visible: boolean
         <BaseInputs base={base} field={field} />
       </div>
       {experiment && <ResultTable experiment={experiment} />}
+      {visible && !running && playbackRuns.length > 0 && <ExperimentPlayback runs={playbackRuns} />}
       {visible && series.length > 0 && <section className="experiment-charts" aria-labelledby="experiment-chart-heading">
         <div className="experiment-chart-heading">
           <h2 id="experiment-chart-heading">Trajectory overlay</h2>

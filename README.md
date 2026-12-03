@@ -2,6 +2,17 @@
 
 ## Local scientific enhancement
 
+In Setup, **Random wind gust** takes off immediately using the current jump settings
+and a newly sampled gust, without requiring wind inputs. Each run independently
+samples uniform integer start times (0–10 s), durations (5–20 s), crosswind
+magnitudes (1–20 m/s) and vertical wind magnitudes (1–5 m/s), with equally likely
+directions. These are illustrative stochastic inputs, not measured weather
+distributions. The realized gust is stored with the run for consistent replay;
+the Forward Euler solver is unchanged. The regular **Take off** button retains
+manual wind settings. Random wind is unavailable in gravity-only mode and does
+not attach a measured-weather reference. A gust starting after contact has no
+effect on a short descent.
+
 The `added-RMSE-Comparison` branch adds **Verification**
 and **Validation** navigation while retaining the original visual design and
 Forward Euler solver. Start both services with

@@ -174,6 +174,14 @@ h1, h2, p, dl, dd { margin: 0; }
 .trial-badge.failed { color: #ffb7a8; background: #412725; }
 .trial-error { display: block; color: #ffb7a8; margin-top: 4px; font-size: 12px; }
 .experiment-charts { margin-top: 22px; }
+.lab-playback { margin-top: 22px; padding: 20px; }
+.lab-animation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lab-animation-card { min-width: 0; overflow: hidden; border: 1px solid var(--fine-line); border-radius: 10px; background: #0a1420; }
+.lab-animation-card h3, .lab-animation-card p { padding: 0 12px; }
+.lab-animation-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 786 / 464; }
+.lab-playback-position { display: block; margin: 16px 0; }
+.lab-playback-position input { display: block; width: 100%; margin-top: 8px; }
+@media (max-width: 700px) { .lab-animation-grid { grid-template-columns: minmax(0, 1fr); } }
 .experiment-chart-heading { margin-bottom: 10px; }
 .experiment-chart-heading h2 { font-size: 22px; font-weight: 730; letter-spacing: -.02em; }
 .experiment-chart-heading label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--body); }
@@ -775,6 +783,7 @@ body:has(.welcome) { overflow: hidden; }
 .setup-learn { margin: 12px 0 3px; color: #a9ddf6; text-decoration: underline; font-size: 12px; }
 .setup-launch { padding: 14px 23px 20px; border-top: 1px solid var(--fine-line); background: #0a1420; }
 .setup-launch .primary { width: 100%; min-height: 48px; text-transform: uppercase; letter-spacing: .13em; }
+.setup-launch .random-wind-launch { width: 100%; margin-top: 10px; min-height: 44px; }
 @media (min-width: 960px) { .preflight-panel.departing { animation-name: setup-depart; } }
 @keyframes setup-depart { to { opacity: 0; transform: translate(18px, -50%); visibility: hidden; } }
 @media (max-width: 959px) {

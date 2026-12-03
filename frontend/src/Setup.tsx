@@ -84,9 +84,9 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     clear()
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, randomWind = false) {
     event.preventDefault()
-    if (busy) return
+    if (busy || (randomWind && mode === 'gravity-only')) return
     clear()
     if (atmosphereChoice === 'standard' && (!groundElevation.trim() || !Number.isFinite(Number(groundElevation)))) {
       setLocalIssue({ field: 'environment.groundElevationM', message: 'Enter a finite drop-zone elevation above sea level.', code: 'invalid_input' })
@@ -94,7 +94,7 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
     }
     const enabled = scenarioFieldKeys.filter(key => {
       const { path } = fields[key]
-      return (!path.startsWith('canopy.') || canopyEnabled) && (!path.startsWith('windGust.') || gustEnabled)
+      return (!path.startsWith('canopy.') || canopyEnabled) && (!path.startsWith('windGust.') || (gustEnabled && !randomWind))
     })
     const missing = enabled.find(key => !values[key].trim() || !Number.isFinite(Number(values[key])))
     if (missing) {
@@ -103,6 +103,14 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
       return
     }
     const n = (field: Field) => Number(values[field])
+    // Sample once per run; the saved scenario keeps the realized gust for replay.
+    const integer = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1))
+    const signed = (max: number) => integer(1, max) * (Math.random() < 0.5 ? -1 : 1)
+    const windGust = randomWind
+      ? { startS: integer(0, 10), durationS: integer(5, 20), crosswindMps: signed(20), verticalWindMps: signed(5) }
+      : mode !== 'gravity-only' && gustEnabled
+        ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') }
+        : null
     onRun({
       mode,
       skydiver: { massKg: n('massKg'), bodyDragAreaM2: mode === 'gravity-only' ? 0 : n('bodyDragAreaM2') },
@@ -112,9 +120,9 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
       initialVelocityMps: n('initialVelocityMps'),
       timeStepS: n('timeStepS'),
       canopy: mode !== 'gravity-only' && canopyEnabled ? { deployAltitudeM: n('deployAltitudeM'), dragAreaM2: n('dragAreaM2'), glideRatio: n('glideRatio'), inflationDurationS: n('inflationDurationS') } : null,
-      windGust: mode !== 'gravity-only' && gustEnabled ? { startS: n('startS'), durationS: n('durationS'), crosswindMps: n('crosswindMps'), verticalWindMps: n('verticalWindMps') } : null,
-      ...(mode !== 'gravity-only' && weatherReference ? { weatherReference } : {}),
-    }, selected.title + (edited ? ' · edited' : ''))
+      windGust,
+      ...(mode !== 'gravity-only' && weatherReference && !randomWind ? { weatherReference } : {}),
+    }, selected.title + (edited ? ' · edited' : '') + (randomWind ? ' · random wind gust' : ''))
   }
 
   function inputs(keys: Field[], columns: number) {
@@ -218,6 +226,12 @@ export function Setup({ busy, issue, onClear, onRun, onLearn }: SetupProps) {
           <button className="button primary" type="submit" disabled={busy}>
             <PlaneTakeoff size={18} />{busy ? 'Calculating descent…' : 'Take off'}
           </button>
+          <button className="button secondary random-wind-launch" type="button" disabled={busy || mode === 'gravity-only'} onClick={event => submit(event, true)} aria-describedby="random-wind-hint">
+            Random wind gust
+          </button>
+          <p className="field-hint" id="random-wind-hint">{mode === 'gravity-only'
+            ? 'Choose an air-resistance mode to run with random wind.'
+            : 'Take off with a new random gust. No wind inputs needed.'}</p>
         </div>
       </form>
     </div>
