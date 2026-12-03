@@ -1,5 +1,38 @@
 # Real-world dataset integration handover
 
+## December 3 project-local Windows setup launcher
+
+`start-aerovell.ps1` adds optional automatic setup and launch, compatible with
+Windows PowerShell 5.1 and PowerShell 7. It reuses valid Python/Node installations,
+checks dependencies using `scripts/check_runtime_dependencies.py` and
+`scripts/check_frontend_dependencies.mjs`, and installs missing runtime packages
+locally. Portable fallback runtimes, downloads, temp files and caches are confined
+to gitignored `.tools/`; Python packages use `.venv/`, npm packages use
+`frontend/node_modules/`. No global packages or persistent PATH changes are made.
+
+Runtime sources: official Node.js 22.23.5 Windows x64 ZIP (published SHA-256) and
+the CPython team's Python 3.13.17 NuGet distribution. Defender archive scanning
+and valid publisher signatures are required before downloaded runtimes run.
+Full source URLs/fingerprints are logged locally. App packages come from PyPI
+and the npm registry; package vulnerability/integrity checks are distinct from
+antivirus scanning. See README for exact sources, commands and limitations.
+
+`-SetupOnly` checks/prepares without launching; `-LocalTools` prefers portable
+tools. The existing root `npm run dev` and Node launcher remain unchanged and do
+not depend on PowerShell. A portable-only Node installation needs its local
+folder on the current terminal PATH when invoking npm directly.
+
+Launcher checks completed December 3, 2026: Windows PowerShell 5.1 and PowerShell
+7 warm setup both skip completed dependencies; an isolated clean x64 setup
+downloads/scans/verifies both portable runtimes and installs Python/npm packages;
+the next run skips installations. Missing FastAPI and Vite are detected in that
+fixture. Both automatic PowerShell launch and direct `npm run dev` start Vite and
+Uvicorn successfully; the automatic-launch health endpoint returns `status: ok`.
+Defender reported no threats in both downloaded runtime archives. The frontend
+install reported zero known npm vulnerabilities. These checks cover launcher
+behavior; the preceding application verification remains 31 backend cases and
+desktop/mobile random-wind/experiment-playback checks, not additional new tests.
+
 ## December 2 local enhancement handover
 
 Delivery branch: `added-RMSE-Comparison`, based on `8865661`. The user authorized

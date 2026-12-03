@@ -104,7 +104,68 @@ AEROVELL is a classroom skydiver simulator. A Python Forward Euler solver return
 
 ## Run locally on Windows
 
-Dependencies are already installed in this local checkout. Start both servers from one Command Prompt:
+### Automatic setup and launch (PowerShell)
+
+From the repository folder, run:
+
+```powershell
+.\start-aerovell.ps1
+```
+
+If Windows blocks local scripts, use this invocation without changing the saved
+execution policy:
+
+```bat
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-aerovell.ps1
+```
+
+The launcher checks Python 3.12/3.13, a compatible Node.js with npm, the project's
+Python requirements and the frontend lockfile/native build bindings. Working
+tools and complete packages are reused. Missing Python packages are installed
+with pip; an incomplete or out-of-date frontend tree is restored with `npm ci`.
+It then runs the existing `npm run dev` command to start both servers. A broken
+existing `.venv` is reported rather than deleted. Stop both servers with Ctrl+C.
+
+All new installation files stay inside this checkout: `.tools/` contains portable
+runtimes, download/source logs, temporary files and pip/npm caches; `.venv/`
+contains Python packages; `frontend/node_modules/` contains npm packages. Existing
+system tools can be reused, but the script does not install global packages,
+change persistent PATH, require administrator access or create `.cmd` launchers.
+Windows itself and antivirus may maintain their own system logs.
+
+Runtime fallback downloads currently support Windows x64. Node 22.23.5 is fetched
+from the [official Node.js release](https://nodejs.org/download/release/v22.23.5/)
+and checked against its published SHA-256. Python 3.13.17 uses the
+[CPython team's NuGet package](https://www.nuget.org/packages/python/3.13.17), a
+[Python-documented distribution](https://docs.python.org/3.13/using/windows.html#the-nuget-org-packages).
+The Python archive also has a pinned SHA-256 fingerprint. Both downloaded runtime archives are scanned with Microsoft Defender before
+extraction, and their executable publisher signatures must be valid before use.
+Setup stops if Defender is unavailable or reports a scan failure. Scanning occurs
+after download, before execution; no scan guarantees a file is harmless. Runtime
+URLs and SHA-256 fingerprints are recorded in `.tools/downloads/sources.log`.
+When Python packages are installed, exact download URLs and hashes are recorded
+in `.tools/downloads/python-packages.json`; npm package URLs/integrities are in
+`frontend/package-lock.json`.
+Packages use [PyPI](https://pypi.org/simple) and the
+[npm registry](https://registry.npmjs.org), with npm lockfile integrity checks.
+Individual third-party packages are not independently antivirus-certified by this
+launcher. Only app runtime dependencies are installed; optional pytest/Playwright
+tools and raw telemetry downloads remain separate.
+
+Options:
+
+```powershell
+.\start-aerovell.ps1 -SetupOnly  # Prepare/check without starting servers
+.\start-aerovell.ps1 -LocalTools # Prefer portable tools over system tools
+```
+
+`-LocalTools` keeps an already working project `.venv`. Internet access is needed
+only when files/packages are missing; a complete installation starts offline.
+
+### Start without PowerShell
+
+With dependencies installed and Node/npm available on your terminal PATH, start
+both servers from Command Prompt as before:
 
 ```bat
 cd /d "E:\Python Project\CODEX\skydiver-terminal"
@@ -112,6 +173,15 @@ npm run dev
 ```
 
 Open [AEROVELL](http://127.0.0.1:5174/). Press **Ctrl+C** to stop both servers. If either server fails, the launcher stops the other. It checks for occupied ports before starting. No extra npm package or PowerShell script is needed. Optional `AEROVELL_API_PORT` and `AEROVELL_WEB_PORT` environment variables override ports 8000 and 5174 and update the API proxy together.
+
+If you used portable Node on a machine without a system Node installation, a new
+Command Prompt can expose that local runtime for this terminal only, then use the
+same command (no PowerShell needed):
+
+```bat
+set "PATH=%CD%\.tools\node;%PATH%"
+npm run dev
+```
 
 ### First-time installation or separate server commands
 

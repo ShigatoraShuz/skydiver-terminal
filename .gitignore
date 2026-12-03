@@ -7,4 +7,5 @@ dist/
 .playwright-mcp/
 test-results/
 local-data/
+.tools/
 
