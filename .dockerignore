@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+!assets/
+!assets/terminal-visuals/
+!assets/terminal-visuals/**
+!backend/
+!backend/requirements.txt
+!backend/terminal/
+!backend/terminal/**
+**/__pycache__/
+**/.env*
