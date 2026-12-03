@@ -1,5 +1,9 @@
 # AEROVELL
 
+**Start here:** [Complete Windows setup and run guide](RUNNING.md) includes
+first-time download/setup, PowerShell and direct npm startup, portable tools,
+ports, shutdown, updates, optional datasets/tests, and troubleshooting.
+
 ## Local scientific enhancement
 
 In Setup, **Random wind gust** takes off immediately using the current jump settings

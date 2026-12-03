@@ -2,6 +2,11 @@
 
 ## December 3 project-local Windows setup launcher
 
+Detailed end-user instructions are in `RUNNING.md`, linked at the top of README.
+It covers obtaining this branch, automatic/manual setup, portable-only npm,
+expected startup output, browser/API checks, shutdown/restart/update, alternate
+ports, optional datasets/developer tools, download sources and troubleshooting.
+
 `start-aerovell.ps1` adds optional automatic setup and launch, compatible with
 Windows PowerShell 5.1 and PowerShell 7. It reuses valid Python/Node installations,
 checks dependencies using `scripts/check_runtime_dependencies.py` and
